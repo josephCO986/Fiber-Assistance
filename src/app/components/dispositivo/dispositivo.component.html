@@ -1,0 +1,80 @@
+<div class="border-b w-full px-4 pb-6">
+  <h3 class="text-xl font-semibold text-fiori-neutral mb-4">Dispositivos</h3>
+
+  <div class="flex flex-wrap gap-1 border p-2 rounded bg-fiori-surface shadow text-sm">
+    <button mat-stroked-button type="button" class="px-2 py-0.5 border bg-white rounded hover:bg-gray-50 text-xs">Nuevo</button>
+    <button mat-stroked-button type="button" class="px-2 py-0.5 border border-red-500 text-red-500 rounded hover:bg-red-100 text-xs">Borrar</button>
+    <button mat-stroked-button type="button" class="px-2 py-0.5 border bg-fiori-accent text-black-60 rounded hover:bg-fiori-accent-light text-xs">Nueva Área</button>
+    <button mat-stroked-button type="button" class="px-2 py-0.5 border bg-fiori-accent text-black-60 rounded hover:bg-fiori-accent-light text-xs">Borrar Cmd Pendiente</button>
+    <button mat-stroked-button type="button" class="px-2 py-0.5 border bg-fiori-accent text-black-60 rounded hover:bg-fiori-accent-light text-xs">Borrar Datos</button>
+    <button mat-stroked-button type="button" class="px-2 py-0.5 border bg-fiori-accent text-black-60 rounded hover:bg-fiori-accent-light text-xs">Transferencia</button>
+    <button mat-stroked-button type="button" class="px-2 py-0.5 border bg-fiori-accent text-black-60 rounded hover:bg-fiori-accent-light text-xs">Menú Dispositivo</button>
+  </div>
+
+  <div class="overflow-auto mt-4">
+    <table class="min-w-full text-sm border border-gray-200 table-auto">
+      <thead class="bg-fiori-surface text-fiori-neutral">
+        <tr>
+          <th class="p-1"></th>
+          <th class="p-1">Número de Serie</th>
+          <th class="p-1">Nombre</th>
+          <th class="p-1">Área</th>
+          <th class="p-1">IP</th>
+          <th class="p-1">Estado</th>
+          <th class="p-1">Últ. Actividad</th>
+          <th class="p-1">Usuario</th>
+          <th class="p-1">Huella</th>
+          <th class="p-1">Rostro</th>
+          <th class="p-1">Palma</th>
+          <th class="p-1">Marcaciones</th>
+          <th class="p-1">Cmd</th>
+          <th class="p-1"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100" *ngIf="devices.length > 0; else noData">
+        <tr *ngFor="let item of devices">
+          <td class="p-1"></td>
+          <td class="p-1"><small>{{ item.numeroDeSerie }}</small></td>
+          <td class="p-1"><small>{{ item.nombre }}</small></td>
+          <td class="p-1"><small>{{ item.area }}</small></td>
+          <td class="p-1"><small>{{ item.ipDispositivo }}</small></td>
+          <td class="p-1">
+            <small>
+              <span *ngIf="item.estado == 1; else noEstado">🟢</span>
+              <ng-template #noEstado>⚪</ng-template>
+            </small>
+          </td>
+          <td class="p-1"><small>{{ item.ultimaActividad }}</small></td>
+          <td class="p-1"><small>{{ item.usuarios }}</small></td>
+          <td class="p-1"><small>{{ item.huella }}</small></td>
+          <td class="p-1"><small>{{ item.rostro }}</small></td>
+          <td class="p-1"><small>{{ item.palma }}</small></td>
+          <td class="p-1"><small>{{ item.marcaciones }}</small></td>
+          <td class="p-1"><small>{{ item.cmd }}</small></td>
+          <td class="p-1 flex gap-2 items-center">
+            <a (click)="verifyDevice(item.ipDispositivo,item.idTerminal)" class="text-green-500 hover:scale-110 transition text-xs">
+              <i class="fa-solid fa-rss"></i>
+            </a>
+            <a (click)="loadDataDevice(item.ipDispositivo,item.idTerminal)" class="text-blue-600 hover:scale-110 transition text-xs">
+              <i class="fa-solid fa-cloud-arrow-down"></i>
+            </a>
+          </td>
+        </tr>
+      </tbody>
+      <ng-template #noData>
+        <tr>
+          <td colspan="14" class="text-center p-4 text-gray-500 text-sm">No se encontraron datos.</td>
+        </tr>
+      </ng-template>
+    </table>
+
+    <ul id="elementosSeleccionados" class="mt-3 text-sm text-fiori-neutral">
+      <li *ngIf="elementosSeleccionados.length > 0">
+        Elementos seleccionados: {{ elementosSeleccionados.length }} ({{ elementosSeleccionados.join(", ") }})
+      </li>
+      <li *ngIf="elementosSeleccionados.length === 0">
+        No hay elementos seleccionados.
+      </li>
+    </ul>
+  </div>
+</div>

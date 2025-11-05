@@ -1,0 +1,415 @@
+<div class="mx-auto  p-4 lg:p-6">
+  
+
+  <!-- Filtros compactos -->
+  <div
+    class="bg-fiori-surface rounded-lg shadow-fiori border border-fiori-border mb-4"
+  >
+    <div class="p-4">
+      <form
+        class="flex flex-wrap items-center gap-3"
+        (ngSubmit)="buscarMarcaciones()"
+      >
+        <!-- Filtros de fecha en línea -->
+        <div class="flex items-center gap-2">
+          <mat-icon class="text-fiori-primary" style="font-size: 16px;">calendar_today</mat-icon>
+          <span class="text-sm font-medium text-fiori-text whitespace-nowrap"
+            >Fechas:</span
+          >
+        </div>
+
+        <div class="relative max-w-sm">
+          <mat-icon class="absolute left-2 top-1/2 transform -translate-y-1/2 text-fiori-primary pointer-events-none" style="font-size: 16px;">calendar_today</mat-icon>
+          <input
+            id="fechaInicio"
+            type="date"
+            class="bg-fiori-surface border border-fiori-border text-fiori-text text-sm rounded-lg focus:ring-fiori-primary focus:border-fiori-primary block w-full pl-10 p-2"
+            [ngModel]="fechaInicioStr"
+            (ngModelChange)="onFechaInicioChange($event)"
+            (change)="onFechaInicioChangeEvent($event)"
+            name="fechaInicio"
+            required
+          />
+        </div>
+
+        <span class="text-fiori-subtext">hasta</span>
+
+        <div class="relative max-w-sm">
+          <mat-icon class="absolute left-2 top-1/2 transform -translate-y-1/2 text-fiori-primary pointer-events-none" style="font-size: 16px;">calendar_today</mat-icon>
+          <input
+            id="fechaFin"
+            type="date"
+            class="bg-fiori-surface border border-fiori-border text-fiori-text text-sm rounded-lg focus:ring-fiori-primary focus:border-fiori-primary block w-full pl-10 p-2"
+            [ngModel]="fechaFinStr"
+            (ngModelChange)="onFechaFinChange($event)"
+            (change)="onFechaFinChangeEvent($event)"
+            name="fechaFin"
+            required
+          />
+        </div>
+
+        <!-- Botones de acción en línea -->
+        <div class="flex items-center gap-2 ml-auto">
+          <button
+            type="submit"
+            class="text-white bg-fiori-primary hover:bg-fiori-secondary focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-4 py-2 flex items-center gap-1.5 transition-colors"
+          >
+            <mat-icon style="font-size: 14px;">search</mat-icon>
+            Buscar
+          </button>
+
+          <button
+            type="button"
+            (click)="limpiarFiltros()"
+            class="text-fiori-subtext hover:text-fiori-text bg-fiori-hover hover:bg-fiori-muted rounded-lg text-sm p-2 transition-colors"
+            title="Limpiar filtros"
+          >
+            <mat-icon style="font-size: 14px;">refresh</mat-icon>
+          </button>
+
+          <div class="h-4 w-px bg-fiori-border"></div>
+
+          <button
+            type="button"
+            (click)="exportarExcel()"
+            class="text-fiori-success hover:text-fiori-success/80 bg-fiori-hover hover:bg-green-50 rounded-lg text-sm p-2 transition-colors"
+            title="Exportar Excel"
+          >
+            <mat-icon>table_view</mat-icon>
+          </button>
+
+          <button
+            type="button"
+            (click)="exportarPDF()"
+            class="text-fiori-error hover:text-fiori-error/80 bg-fiori-hover hover:bg-red-50 rounded-lg text-sm p-2 transition-colors"
+            title="Exportar PDF"
+          >
+            <mat-icon style="font-size: 14px;">description</mat-icon>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div
+    *ngIf="cargando"
+    class="bg-fiori-surface rounded-xl shadow-fiori border border-fiori-border p-8"
+  >
+    <div class="flex flex-col items-center justify-center">
+      <div
+        class="animate-spin rounded-full h-12 w-12 border-b-2 border-fiori-primary mb-4"
+      ></div>
+      <p class="text-fiori-subtext">Cargando marcaciones...</p>
+    </div>
+  </div>
+
+  <!-- Tabla de marcaciones -->
+  <div
+    *ngIf="!cargando"
+    class="bg-fiori-surface rounded-xl shadow-fiori border border-fiori-border overflow-hidden"
+  >
+    <!-- Header de la tabla -->
+    <div class="bg-fiori-muted px-6 py-4 border-b border-fiori-border">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-fiori-text">
+          Marcaciones de Tiempo
+        </h3>
+        <span class="text-sm text-fiori-subtext"
+          >{{ marcaciones.length }} registros encontrados</span
+        >
+      </div>
+    </div>
+
+    <!-- Tabla responsive -->
+    <div class="overflow-x-auto" style="max-height: 600px">
+      <table
+        class="w-full text-sm text-left text-fiori-text"
+        *ngIf="marcaciones.length > 0"
+      >
+        <thead
+          class="text-xs text-fiori-subtext uppercase bg-fiori-muted sticky top-0"
+        >
+          <tr>
+            <th scope="col" class="px-4 py-3 font-medium">Empleado</th>
+            <th scope="col" class="px-4 py-3 font-medium">Fecha</th>
+            <th scope="col" class="px-4 py-3 font-medium">Horario</th>
+            <th scope="col" class="px-4 py-3 font-medium">Entrada</th>
+            <th scope="col" class="px-4 py-3 font-medium">Salida</th>
+            <th scope="col" class="px-4 py-3 font-medium">Marcaciones</th>
+            <th scope="col" class="px-4 py-3 font-medium">Estado</th>
+            <th scope="col" class="px-4 py-3 font-medium">Tiempo</th>
+            <th scope="col" class="px-4 py-3 font-medium">Observaciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let marcacion of marcaciones; trackBy: trackByFn"
+            class="bg-fiori-surface border-b border-fiori-border hover:bg-fiori-hover transition-colors cursor-context-menu"
+            (contextmenu)="onRightClick($event, marcacion)"
+          >
+            <!-- Empleado -->
+            <td class="px-4 py-4">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-10 h-10 bg-fiori-primary/10 rounded-full flex items-center justify-center"
+                >
+                  <mat-icon class="text-fiori-primary" style="font-size: 18px;">person</mat-icon>
+                </div>
+                <div>
+                  <div class="font-medium text-fiori-text text-sm">
+                    {{ marcacion.nombreCompleto }}
+                  </div>
+                  <div class="text-xs text-fiori-subtext">
+                    {{ marcacion.nro_Doc }}
+                  </div>
+                  <div class="text-xs text-fiori-subtext">
+                    {{ marcacion.areaDescripcion }}
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Fecha -->
+            <td class="px-4 py-4">
+              <div class="flex flex-col">
+                <span class="font-medium text-fiori-text text-sm">{{
+                  formatearFecha(marcacion.fechaMarcacion)
+                }}</span>
+                <span class="text-xs text-fiori-subtext">{{
+                  marcacion.diaSemanaTexto
+                }}</span>
+              </div>
+            </td>
+
+            <!-- Horario -->
+            <td class="px-4 py-4">
+              <div class="flex flex-col" *ngIf="marcacion.horarioAlias; else sinHorario">
+                <span class="font-medium text-fiori-text text-sm">{{
+                  marcacion.horarioAlias
+                }}</span>
+                <div class="flex items-center gap-1 text-xs text-fiori-subtext">
+                  <mat-icon style="font-size: 12px;">schedule</mat-icon>
+                  <span>{{ marcacion.horarioEntrada }}</span>
+                  <span>-</span>
+                  <span>{{ marcacion.horarioSalida }}</span>
+                </div>
+              </div>
+              <ng-template #sinHorario>
+                <span class="text-sm text-fiori-subtext italic">Sin horario</span>
+              </ng-template>
+            </td>
+
+            <!-- Entrada -->
+            <td class="px-4 py-4">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-2" *ngIf="marcacion.horaEntrada; else sinEntrada">
+                  <div class="w-2 h-2 rounded-full bg-green-500"></div>
+                  <span class="text-sm font-medium text-green-700">{{ marcacion.horaEntrada }}</span>
+                </div>
+                <ng-template #sinEntrada>
+                  <span class="text-sm text-fiori-subtext italic">Sin marcación</span>
+                </ng-template>
+                <span class="text-xs text-fiori-subtext" *ngIf="marcacion.terminalEntrada">{{ marcacion.terminalEntrada }}</span>
+              </div>
+            </td>
+
+            <!-- Salida -->
+            <td class="px-4 py-4">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-2" *ngIf="marcacion.horaSalida; else sinSalida">
+                  <div class="w-2 h-2 rounded-full bg-red-500"></div>
+                  <span class="text-sm font-medium text-red-700">{{ marcacion.horaSalida }}</span>
+                </div>
+                <ng-template #sinSalida>
+                  <span class="text-sm text-fiori-subtext italic">Sin marcación</span>
+                </ng-template>
+                <span class="text-xs text-fiori-subtext" *ngIf="marcacion.terminalSalida">{{ marcacion.terminalSalida }}</span>
+              </div>
+            </td>
+
+            <!-- Contador de marcaciones -->
+            <td class="px-4 py-4">
+              <div class="flex flex-col items-center gap-2">
+                <div class="text-center">
+                  <div class="text-sm font-semibold text-fiori-text">
+                    {{ marcacion.totalMarcacionesDia }}/{{ marcacion.marcacionesEsperadas }}
+                  </div>
+                  <div class="text-xs text-fiori-subtext">
+                    marcaciones
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Estado -->
+            <td class="px-4 py-4">
+              <div class="flex flex-col gap-2">
+                <!-- Estado del día -->
+                <span [ngClass]="{
+                  'bg-green-100 text-green-800': marcacion.asistenciaCompleta,
+                  'bg-red-100 text-red-800': !marcacion.asistenciaCompleta,
+                  'bg-gray-100 text-gray-800': marcacion.estadoDia === 'FALTA'
+                }" class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium">
+                  <mat-icon style="font-size: 12px;" class="mr-1">
+                    {{ marcacion.asistenciaCompleta ? 'check_circle' : 'error' }}
+                  </mat-icon>
+                  {{ marcacion.estadoDia }}
+                </span>
+
+                <!-- Estado de puntualidad -->
+                <div class="flex gap-1">
+                  <span *ngIf=" marcacion.horarioAlias !== 'Sin horario' && marcacion.esPuntual" 
+                        class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    <mat-icon style="font-size: 10px;" class="mr-1">schedule</mat-icon>
+                    Puntual
+                  </span>
+                  <span *ngIf=" marcacion.horarioAlias !== 'Sin horario' && marcacion.tieneTardanza" 
+                        class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                    <mat-icon style="font-size: 10px;" class="mr-1">schedule</mat-icon>
+                    Tardanza
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Tiempo -->
+            <td class="px-4 py-4">
+              <div class="flex flex-col gap-1">
+                <!-- Horas trabajadas -->
+                <div class="flex items-center gap-1">
+                  <mat-icon style="font-size: 12px;" class="text-green-600">timer</mat-icon>
+                  <span class="text-sm font-medium text-green-700">{{ marcacion.horasTrabajadas }}h</span>
+                </div>
+
+                <!-- Tardanza - Solo si tiene horario válido -->
+                <div *ngIf="marcacion.horarioAlias !== 'Sin horario' && marcacion.turnoAlias !== 'Sin turno' && marcacion.minutosTardanza > 0" class="flex items-center gap-1">
+                  <mat-icon style="font-size: 12px;" class="text-orange-600">schedule</mat-icon>
+                  <span class="text-xs text-orange-700">+{{ marcacion.minutosTardanza }}min tarde</span>
+                </div>
+
+                <!-- Salida temprana - Solo si tiene horario válido -->
+                <div *ngIf="marcacion.horarioAlias !== 'Sin horario' && marcacion.turnoAlias !== 'Sin turno' && marcacion.minutosSalidaTemprana > 0" class="flex items-center gap-1">
+                  <mat-icon style="font-size: 12px;" class="text-red-600">exit_to_app</mat-icon>
+                  <span class="text-xs text-red-700">-{{ marcacion.minutosSalidaTemprana }}min temprano</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Observaciones -->
+            <td class="px-4 py-4">
+              <div class="flex flex-col gap-1 max-w-xs">
+                <!-- Estado de marcaciones -->
+                <span class="text-xs text-fiori-subtext">
+                  {{ marcacion.estadoMarcaciones }}
+                </span>
+                
+                <!-- Detalle de marcaciones si existe -->
+                <div *ngIf="marcacion.detalleMarcaciones" 
+                     class="text-xs text-fiori-subtext bg-gray-50 p-2 rounded border-l-2 border-gray-300">
+                  {{ marcacion.detalleMarcaciones }}
+                </div>
+
+                <!-- Indicadores de estado -->
+                <div class="flex gap-1 mt-1">
+                  <span *ngIf="marcacion.marcacionesCompletas" 
+                        class="w-2 h-2 bg-green-500 rounded-full" 
+                        title="Marcaciones completas"></span>
+                  <span *ngIf="!marcacion.marcacionesCompletas" 
+                        class="w-2 h-2 bg-red-500 rounded-full" 
+                        title="Marcaciones incompletas"></span>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Estado vacío -->
+      <div *ngIf="marcaciones.length === 0" class="text-center py-16">
+        <div class="flex flex-col items-center gap-4">
+          <div
+            class="w-16 h-16 bg-fiori-muted rounded-full flex items-center justify-center"
+          >
+            <mat-icon class="text-fiori-subtext" style="font-size: 32px;">event_busy</mat-icon>
+          </div>
+          <h3 class="text-lg font-medium text-fiori-text">
+            {{ mensajeSinMarcaciones || "No se encontraron marcaciones" }}
+          </h3>
+          <p class="text-fiori-subtext max-w-md">
+            {{ getMensajeAyuda() }}
+          </p>
+          <button
+            *ngIf="fechaInicio && fechaFin"
+            (click)="reiniciarBusqueda()"
+            class="text-white bg-fiori-primary hover:bg-fiori-secondary focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-5 py-2.5 flex items-center gap-2 mt-4 transition-colors"
+          >
+            <mat-icon style="font-size: 16px;">refresh</mat-icon>
+            Reintentar búsqueda
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paginador Fiori Genérico -->
+    <app-fiori-paginator
+      [totalRecords]="totalMarcaciones"
+      [pageSize]="pageSize"
+      [pageNumber]="pageNumber"
+      [loading]="cargando"
+      [pageSizeOptions]="[10, 25, 50, 100]"
+      [showAllOption]="true"
+      (pageChange)="onPaginatorChange($event)">
+    </app-fiori-paginator>
+  </div>
+
+  <!-- Menú Contextual Flotante -->
+  <div *ngIf="showContextMenu" 
+       class="fixed bg-white border border-gray-300 rounded-lg shadow-xl z-50 min-w-48 py-2"
+       [style.left.px]="contextMenuPosition.x"
+       [style.top.px]="contextMenuPosition.y"
+       (mouseleave)="closeContextMenu()">
+    
+    <!-- Header del menú con información del empleado -->
+    <div class="px-3 py-2 border-b border-gray-200 bg-gray-50">
+      <div class="text-sm font-medium text-gray-900">{{ empleado?.nombres }}</div>
+      <div class="text-xs text-gray-500">{{ formatearFecha(selectedMarcacion?.fechaMarcacion) }}</div>
+    </div>
+
+    <!-- Opciones del menú -->
+    <div class="py-1">
+      
+      <!-- Registrar Entrada (cuando falta entrada) -->
+      <button *ngIf="canRegisterEntrada()" 
+              (click)="abrirModalMarcacion('entrada'); $event.stopPropagation()"
+              class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+        <span class="text-green-600">🟢</span>
+        <div>
+          <div class="font-medium">Registrar Entrada</div>
+          <div class="text-xs text-gray-500">Agregar marcación de entrada faltante</div>
+        </div>
+      </button>
+      
+      <!-- Registrar Salida (cuando falta salida) -->
+      <button *ngIf="canRegisterSalida()" 
+              (click)="abrirModalMarcacion('salida'); $event.stopPropagation()"
+              class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+        <span class="text-red-600">🔴</span>
+        <div>
+          <div class="font-medium">Registrar Salida</div>
+          <div class="text-xs text-gray-500">Agregar marcación de salida faltante</div>
+        </div>
+      </button>
+
+      <!-- Mensaje cuando no se puede registrar nada -->
+      <div *ngIf="!canRegisterEntrada() && !canRegisterSalida()" 
+           class="px-3 py-2 text-xs text-gray-500">
+        ✅ Marcaciones completas para este día
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+<div id="toast-container" class="fixed top-5 right-5 z-50"></div>

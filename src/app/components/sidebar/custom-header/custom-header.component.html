@@ -1,0 +1,436 @@
+<nav class="bg-fiori-surface border-b border-fiori-border text-fiori-text sticky top-0 z-50 shadow-fiori">
+  <div class="flex items-center mx-auto px-6 py-3">
+    
+    <!-- Logo y título -->
+    <div class="flex items-center pl-2 pr-4 space-x-3">
+      <div class="w-10 h-10 bg-gradient-to-br from-fiori-primary to-fiori-secondary rounded-fiori flex items-center justify-center shadow-fioriSm">
+        <lucide-icon name="timer" class="text-white" size="20"></lucide-icon>
+      </div>
+      <span class="text-2xl font-bold whitespace-nowrap text-fiori-primary">
+        Fibra Asistencia
+      </span>
+    </div>
+
+    <!-- Separador -->
+    <div class="mx-6 h-8 w-px bg-gradient-to-b from-transparent via-fiori-border to-transparent"></div>
+
+    <!-- Controles centrales (Empresa, Sede, Periodo) -->
+    <div class="hidden md:flex items-center space-x-4 flex-1 pl-4" *ngIf="totalUserPermissions > 0">
+      
+      <!-- Dropdown Empresa -->
+      <div class="relative">
+        <button 
+          id="dropdownEmpresaButton" 
+          data-dropdown-toggle="dropdownEmpresa"
+          class="text-fiori-text bg-fiori-surface hover:bg-fiori-hover focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center border border-fiori-border transition-colors"
+          type="button">
+          <lucide-icon name="building" class="text-fiori-primary mr-2" size="16"></lucide-icon>
+          {{ selectedEmpresa?.descripcion || 'Seleccionar Empresa' }}
+          <lucide-icon name="chevron-down" class="ms-3" size="12"></lucide-icon>
+        </button>
+        
+        <!-- Dropdown menu Empresa -->
+        <div id="dropdownEmpresa" class="z-10 hidden bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-64 border border-fiori-border max-h-80 overflow-y-auto">
+          <div class="px-4 py-3 text-sm text-fiori-text">
+            <div class="font-medium">Seleccionar Empresa</div>
+            <div class="text-fiori-subtext">Elige la empresa activa</div>
+          </div>
+          <ul class="py-2 font-semibold text-gray-900 text-xs uppercase tracking-wider" aria-labelledby="dropdownEmpresaButton">
+            <li *ngFor="let empresa of empresas">
+              <a   
+                 (click)="selectEmpresa(empresa)"
+                 class="block px-4 py-2 hover:bg-blue-100 transition-colors hover:text-fiori-primary"
+                 [class.bg-fiori-primary]="selectedEmpresa?.companiaId === empresa.companiaId"
+                 [class.text-white]="selectedEmpresa?.companiaId === empresa.companiaId">
+                {{ empresa.descripcion }}
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Dropdown Planilla -->
+      <div class="relative">
+        <button 
+          id="dropdownPlanillaButton" 
+          data-dropdown-toggle="dropdownPlanilla"
+          class="text-fiori-text bg-fiori-surface hover:bg-fiori-hover focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center border border-fiori-border transition-colors"
+          type="button">
+          <lucide-icon name="file-text" class="text-fiori-primary mr-2" size="16"></lucide-icon>
+          {{ selectedPlanilla?.descripcion || 'Seleccionar Planilla' }}
+          <lucide-icon name="chevron-down" class="ms-3" size="12"></lucide-icon>
+        </button>
+        
+        <!-- Dropdown menu Planilla -->
+        <div id="dropdownPlanilla" class="z-10 hidden bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-56 border border-fiori-border max-h-80 overflow-y-auto">
+          <div class="px-4 py-3 text-sm text-fiori-text">
+            <div class="font-medium">Seleccionar Planilla</div>
+            <div class="text-fiori-subtext">Elige la planilla activa</div>
+          </div>
+          <ul class="py-2 font-semibold text-gray-900 text-xs uppercase tracking-wider" aria-labelledby="dropdownPlanillaButton">
+            <!-- Opción "Todos" -->
+            <li>
+              <a   
+                 (click)="selectPlanilla({planillaId: '', descripcion: 'Todos'})"
+                 class="block px-4 py-2 hover:bg-fiori-hover transition-colors hover:text-fiori-primary"
+                 [class.bg-fiori-primary]="selectedPlanilla?.planillaId === ''"
+                 [class.text-white]="selectedPlanilla?.planillaId === ''">
+                <div>
+                  Todos
+                </div>
+              </a>
+            </li>
+            <!-- Separador -->
+            <li *ngIf="planillas.length > 0">
+              <hr class="my-1 border-fiori-border">
+            </li>
+            <!-- Planillas específicas -->
+            <li *ngFor="let planilla of planillas">
+              <a   
+                 (click)="selectPlanilla(planilla)"
+                 class="block px-4 py-2 hover:bg-fiori-hover transition-colors hover:text-fiori-primary"
+                 [class.bg-fiori-primary]="selectedPlanilla?.planillaId === planilla.planillaId"
+                 [class.text-white]="selectedPlanilla?.planillaId === planilla.planillaId">
+                <div>
+                  {{ planilla.descripcion }}
+                </div>
+              </a>
+            </li>
+            <li *ngIf="planillas.length === 0">
+              <span class="block px-4 py-2 text-fiori-subtext italic">
+                No hay planillas disponibles
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Dropdown Año -->
+      <div class="relative">
+        <button 
+          id="dropdownAnoButton" 
+          data-dropdown-toggle="dropdownAno"
+          class="text-fiori-text bg-fiori-surface hover:bg-fiori-hover focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center border border-fiori-border transition-colors"
+          type="button">
+          <lucide-icon name="calendar-days" class="text-fiori-primary mr-2" size="16"></lucide-icon>
+          <div class="w-50">{{ selectedAno || 'Seleccionar Año' }}</div>
+          <lucide-icon name="chevron-down" class="ms-3" size="12"></lucide-icon>
+        </button>
+        
+        <!-- Dropdown menu Año -->
+        <div id="dropdownAno" class="z-10 hidden bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-48 border border-fiori-border max-h-80 overflow-y-auto">
+          <div class="px-4 py-3 text-sm text-fiori-text">
+            <div class="font-medium">Seleccionar Año</div>
+            <div class="text-fiori-subtext">Elige el año activo</div>
+          </div>
+          <ul class="py-2 font-semibold text-gray-900 text-xs uppercase tracking-wider" aria-labelledby="dropdownAnoButton">
+            <li *ngFor="let ano of anos">
+              <a   
+                 (click)="selectAno(ano)"
+                 class="block px-4 py-2 hover:bg-fiori-hover transition-colors hover:text-fiori-primary"
+                 [class.bg-fiori-primary]="selectedAno === ano"
+                 [class.text-white]="selectedAno === ano"> 
+                 <div>
+                   {{ ano }}
+                 </div>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Dropdown Periodo -->
+      <div class="relative ">
+        <button 
+          id="dropdownPeriodoButton" 
+          data-dropdown-toggle="dropdownPeriodo"
+          class="text-fiori-text bg-fiori-surface hover:bg-fiori-hover focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center border border-fiori-border transition-colors"
+          type="button">
+          <lucide-icon name="calendar" class="text-fiori-primary mr-2" size="16"></lucide-icon>
+          {{ selectedPeriodo?.descripcion || 'Seleccionar Periodo' }}
+          <lucide-icon name="chevron-down" class="ms-3" size="12"></lucide-icon>
+        </button>
+        
+        <!-- Dropdown menu Periodo -->
+        <div id="dropdownPeriodo" class="z-10 hidden bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-90 border border-fiori-border max-h-80 overflow-y-auto">
+          <div class="px-4 py-3 text-sm text-fiori-text">
+            <div class="font-medium">Seleccionar Periodo</div>
+            <div class="text-fiori-subtext">Elige el periodo activo</div>
+          </div>
+          <ul class="py-2 text-sm font-medium text-fiori-text" aria-labelledby="dropdownPeriodoButton">
+            <li *ngFor="let periodo of periodos">
+              <a   
+                 (click)="selectPeriodo(periodo)"
+                 class="block px-4 py-2 hover:bg-fiori-hover transition-colors hover:text-fiori-primary "
+                 [class.bg-fiori-primary]="selectedPeriodo?.periodoId === periodo.periodoId"
+                 [class.text-white]="selectedPeriodo?.periodoId === periodo.periodoId">
+                 <div>
+                   {{ periodo.descripcion }}
+                 </div>
+              </a>
+            </li>
+            <li *ngIf="periodos.length === 0">
+              <span class="block px-4 py-2 text-fiori-subtext italic">
+                No hay periodos disponibles
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Menu hamburguesa para móvil -->
+    <button 
+      data-collapse-toggle="navbar-dropdown" 
+      type="button" 
+      class="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-fiori-subtext rounded-lg md:hidden hover:bg-fiori-hover focus:outline-none focus:ring-2 focus:ring-fiori-primary/30" 
+      aria-controls="navbar-dropdown" 
+      aria-expanded="false">
+      <span class="sr-only">Abrir menú principal</span>
+      <lucide-icon name="menu" size="16"></lucide-icon>
+    </button>
+
+    <!-- Avatar y menú de usuario -->
+    <div class="flex items-center space-x-3 ml-auto pr-2">
+      <button 
+        type="button" 
+        class="flex text-sm rounded-full focus:ring-4 focus:ring-fiori-primary/30 hover:shadow-fioriHover transition-shadow" 
+        id="user-menu-button" 
+        aria-expanded="false" 
+        data-dropdown-toggle="user-dropdown" 
+        data-dropdown-placement="bottom">
+        <span class="sr-only">Abrir menú de usuario</span>
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-fiori-primary to-fiori-secondary text-white font-bold flex items-center justify-center uppercase shadow-fioriSm border-2 border-white">
+          {{ userInitial }}
+        </div>
+      </button>
+      
+      <!-- Dropdown menu Usuario -->
+      <div class="z-50 hidden my-4 text-base list-none bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-64 border border-fiori-border" id="user-dropdown">
+        <!-- Header del menú -->
+        <div class="px-4 py-3 bg-fiori-muted">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-fiori-primary to-fiori-secondary text-white font-bold flex items-center justify-center uppercase">
+              {{ userInitial }}
+            </div>
+            <div>
+              <span class="block text-sm font-semibold text-fiori-text">{{ userName }}</span>
+              <span class="block text-sm text-fiori-subtext truncate">{{ userRole }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Opciones del menú -->
+        <ul class="py-2" aria-labelledby="user-menu-button">
+          <li>
+            <a   
+               (click)="handleUserMenuAction('profile')"
+               class="block px-4 py-2 text-sm text-fiori-text hover:bg-fiori-hover transition-colors">
+              <lucide-icon name="user" class="text-fiori-primary mr-3" size="16"></lucide-icon>
+              Mi Perfil
+            </a>
+          </li>
+          <li>
+            <a   
+               (click)="handleUserMenuAction('settings')"
+               class="block px-4 py-2 text-sm text-fiori-text hover:bg-fiori-hover transition-colors">
+              <lucide-icon name="settings" class="text-fiori-primary mr-3" size="16"></lucide-icon>
+              Configuración
+            </a>
+          </li>
+          <li>
+            <hr class="my-2 border-fiori-border">
+          </li>
+          <li>
+            <a   
+               (click)="handleUserMenuAction('logout')"
+               class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors">
+              <lucide-icon name="log-out" class="text-red-600 mr-3" size="16"></lucide-icon>
+              Cerrar Sesión
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menú colapsable para móvil -->
+  <div class="hidden w-full md:hidden" id="navbar-dropdown" *ngIf="totalUserPermissions > 0">
+    <div class="px-4 py-3 border-t border-fiori-border bg-fiori-muted">
+      <div class="space-y-3">
+        
+        <!-- Dropdown Empresa móvil -->
+        <div class="relative">
+          <button 
+            id="dropdownEmpresaButtonMobile" 
+            data-dropdown-toggle="dropdownEmpresaMobile"
+            class="w-full text-fiori-text bg-fiori-surface hover:bg-fiori-hover focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-4 py-2.5 text-left inline-flex items-center justify-between border border-fiori-border transition-colors"
+            type="button">
+            <span class="flex items-center">
+              <lucide-icon name="building" class="text-fiori-primary mr-2" size="16"></lucide-icon>
+              {{ selectedEmpresa?.descripcion || 'Seleccionar Empresa' }}
+            </span>
+            <lucide-icon name="chevron-down" size="12"></lucide-icon>
+          </button>
+          
+          <div id="dropdownEmpresaMobile" class="z-10 hidden bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-full border border-fiori-border mt-1 max-h-60 overflow-y-auto">
+            <ul class="py-2 text-sm text-fiori-text">
+              <li *ngFor="let empresa of empresas">
+                <a (click)="selectEmpresa(empresa)" class="block px-4 py-2 hover:bg-fiori-hover"
+                   [class.bg-fiori-primary]="selectedEmpresa?.companiaId === empresa.companiaId"
+                   [class.text-white]="selectedEmpresa?.companiaId === empresa.companiaId">
+                  {{ empresa.descripcion }}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Dropdown Planilla móvil -->
+        <div class="relative">
+          <button 
+            id="dropdownPlanillaButtonMobile" 
+            data-dropdown-toggle="dropdownPlanillaMobile"
+            class="w-full text-fiori-text bg-fiori-surface hover:bg-fiori-hover focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-4 py-2.5 text-left inline-flex items-center justify-between border border-fiori-border transition-colors"
+            type="button">
+            <span class="flex items-center">
+              <lucide-icon name="file-text" class="text-fiori-primary mr-2" size="16"></lucide-icon>
+              {{ selectedPlanilla?.descripcion || 'Seleccionar Planilla' }}
+            </span>
+            <lucide-icon name="chevron-down" size="12"></lucide-icon>
+          </button>
+          
+          <div id="dropdownPlanillaMobile" class="z-10 hidden bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-full border border-fiori-border mt-1 max-h-60 overflow-y-auto">
+            <ul class="py-2 text-sm text-fiori-text">
+              <!-- Opción "Todos" -->
+              <li>
+                <a   (click)="selectPlanilla({planillaId: '', descripcion: 'Todos'})" class="block px-4 py-2 hover:bg-fiori-hover"
+                   [class.bg-fiori-primary]="selectedPlanilla?.planillaId === ''"
+                   [class.text-white]="selectedPlanilla?.planillaId === ''">
+                  Todos
+                </a>
+              </li>
+              <!-- Separador -->
+              <li *ngIf="planillas.length > 0">
+                <hr class="my-1 border-fiori-border">
+              </li>
+              <!-- Planillas específicas -->
+              <li *ngFor="let planilla of planillas">
+                <a   (click)="selectPlanilla(planilla)" class="block px-4 py-2 hover:bg-fiori-hover"
+                   [class.bg-fiori-primary]="selectedPlanilla?.planillaId === planilla.planillaId"
+                   [class.text-white]="selectedPlanilla?.planillaId === planilla.planillaId">
+                  {{ planilla.descripcion }}
+                </a>
+              </li>
+              <li *ngIf="planillas.length === 0">
+                <span class="block px-4 py-2 text-fiori-subtext italic">
+                  No hay planillas disponibles
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Dropdown Año móvil -->
+        <div class="relative">
+          <button 
+            id="dropdownAnoButtonMobile" 
+            data-dropdown-toggle="dropdownAnoMobile"
+            class="w-full text-fiori-text bg-fiori-surface hover:bg-fiori-hover focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-4 py-2.5 text-left inline-flex items-center justify-between border border-fiori-border transition-colors"
+            type="button">
+            <span class="flex items-center">
+              <lucide-icon name="calendar-days" class="text-fiori-primary mr-2" size="16"></lucide-icon>
+              {{ selectedAno || 'Seleccionar Año' }}
+            </span>
+            <lucide-icon name="chevron-down" size="12"></lucide-icon>
+          </button>
+          
+          <div id="dropdownAnoMobile" class="z-10 hidden bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-full border border-fiori-border mt-1 max-h-60 overflow-y-auto">
+            <ul class="py-2 text-sm text-fiori-text">
+              <li *ngFor="let ano of anos">
+                <a   (click)="selectAno(ano)" class="block px-4 py-2 hover:bg-fiori-hover"
+                   [class.bg-fiori-primary]="selectedAno === ano"
+                   [class.text-white]="selectedAno === ano">
+                  {{ ano }}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Dropdown Periodo móvil -->
+        <div class="relative">
+          <button 
+            id="dropdownPeriodoButtonMobile" 
+            data-dropdown-toggle="dropdownPeriodoMobile"
+            class="w-full text-fiori-text bg-fiori-surface hover:bg-fiori-hover focus:ring-4 focus:outline-none focus:ring-fiori-primary/30 font-medium rounded-lg text-sm px-4 py-2.5 text-left inline-flex items-center justify-between border border-fiori-border transition-colors"
+            type="button">
+            <span class="flex items-center">
+              <lucide-icon name="calendar" class="text-fiori-primary mr-2" size="16"></lucide-icon>
+              {{ selectedPeriodo?.descripcion || 'Seleccionar Periodo' }}
+            </span>
+            <lucide-icon name="chevron-down" size="12"></lucide-icon>
+          </button>
+          
+          <div id="dropdownPeriodoMobile" class="z-10 hidden bg-fiori-surface divide-y divide-fiori-border rounded-lg shadow-xl w-full border border-fiori-border mt-1 max-h-60 overflow-y-auto">
+            <ul class="py-2 text-sm text-fiori-text">
+              <li *ngFor="let periodo of periodos">
+                <a   (click)="selectPeriodo(periodo)" class="block px-4 py-2 hover:bg-fiori-hover"
+                   [class.bg-fiori-primary]="selectedPeriodo?.periodoId === periodo.periodoId"
+                   [class.text-white]="selectedPeriodo?.periodoId === periodo.periodoId">
+                  {{ periodo.descripcion }}
+                </a>
+              </li>
+              <li *ngIf="periodos.length === 0">
+                <span class="block px-4 py-2 text-fiori-subtext italic">
+                  No hay periodos disponibles
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Modal de confirmación de logout -->
+<div id="logout-modal" tabindex="-1" [class.hidden]="!showLogoutModal" class="fixed inset-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50">
+    <div class="relative p-4 w-full max-w-md max-h-full">
+        <div class="relative bg-white rounded-lg shadow-xl border border-fiori-border">
+            <!-- Modal header -->
+            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-fiori-border">
+                <h3 class="text-lg font-semibold text-fiori-text">
+                    <lucide-icon name="log-out" class="text-red-500 mr-2 inline" size="20"></lucide-icon>
+                    Confirmar Cierre de Sesión
+                </h3>
+                <button (click)="cancelLogout()" type="button" class="text-fiori-subtext bg-transparent hover:bg-fiori-hover hover:text-fiori-text rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center transition-colors">
+                    <lucide-icon name="x" size="16"></lucide-icon>
+                    <span class="sr-only">Cerrar modal</span>
+                </button>
+            </div>
+            <!-- Modal body -->
+            <div class="p-4 md:p-5">
+                <div class="flex items-start space-x-3 mb-6">
+                    <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <lucide-icon name="alert-triangle" class="text-orange-600" size="20"></lucide-icon>
+                    </div>
+                    <div>
+                        <p class="text-fiori-text font-medium mb-2">¿Estás seguro de que deseas cerrar sesión?</p>
+                        <p class="text-sm text-fiori-subtext">Se cerrará tu sesión actual y serás redirigido a la página de inicio de sesión.</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Modal footer -->
+            <div class="flex items-center p-4 md:p-5 border-t border-fiori-border rounded-b space-x-3">
+                <button (click)="confirmLogout()" type="button" class="text-white bg-red-600 hover:bg-red-700 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center transition-colors flex items-center space-x-2">
+                    <lucide-icon name="log-out" size="16"></lucide-icon>
+                    <span>Cerrar Sesión</span>
+                </button>
+                <button (click)="cancelLogout()" type="button" class="py-2.5 px-5 text-sm font-medium text-fiori-text focus:outline-none bg-white rounded-lg border border-fiori-border hover:bg-fiori-hover focus:z-10 focus:ring-4 focus:ring-fiori-primary/20 transition-colors">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

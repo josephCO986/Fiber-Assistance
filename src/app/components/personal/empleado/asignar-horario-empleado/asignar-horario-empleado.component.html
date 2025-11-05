@@ -1,0 +1,186 @@
+<div class="w-full mx-auto p-6 bg-fiori-background min-h-screen">
+  
+  <!-- Header compacto -->
+  <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border p-3 mb-3">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <div class="w-8 h-8 bg-fiori-primary/10 rounded-lg flex items-center justify-center">
+          <lucide-icon name="users" class="w-4 h-4 text-fiori-primary"></lucide-icon>
+        </div>
+        <div>
+          <div class="text-lg font-semibold text-fiori-text">Personal con Turno</div>
+          <div class="text-xs text-fiori-subtext">{{ totalCount }} Personal registrados</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Botones de acción compactos -->
+    <div class="mt-3 pt-3 border-t border-fiori-border flex items-center justify-between">
+      <!-- Botón izquierdo -->
+      <button 
+        (click)="irAEmpleados()"
+        class="inline-flex items-center px-3 py-1.5 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+        <lucide-icon name="plus" class="w-4 h-4 mr-1"></lucide-icon>
+        Asignar Turno
+      </button>
+      
+      <!-- Botones de exportación (derecha) -->
+      <div class="flex items-center gap-2">
+        <button 
+          type="button"
+          (click)="exportToExcel()"
+          [disabled]="loading"
+          class="inline-flex items-center gap-2 px-3 py-1.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 focus:ring-1 focus:ring-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          <lucide-icon name="file-spreadsheet" class="w-4 h-4"></lucide-icon>
+          <span>Excel</span>
+        </button>
+
+        <button 
+          type="button"
+          (click)="exportToPDF()"
+          [disabled]="loading"
+          class="inline-flex items-center gap-2 px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 focus:ring-1 focus:ring-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          <lucide-icon name="file-text" class="w-4 h-4"></lucide-icon>
+          <span>PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel de filtros -->
+  <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border mb-3 p-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-600">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z" />
+        </svg>
+        <h3 class="text-sm font-medium text-gray-700">Filtrar Empleados con Turno</h3>
+      </div>
+      <app-generic-filter
+        [config]="filterConfig"
+        [initialValues]="currentFilters"
+        (filterChange)="onGenericFilterChange($event)"
+        (filtersApply)="onGenericFiltersApply($event)"
+        (filtersClear)="onGenericFiltersClear()"
+      ></app-generic-filter>
+    </div>
+  </div>
+
+  <!-- Tabla de empleados -->
+  <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border overflow-hidden">
+    <div class="px-4 py-3 border-b border-fiori-border bg-fiori-muted">
+      <div class="flex items-center justify-between">
+        <div class="text-lg font-semibold text-fiori-text">Lista de Personal</div>
+        <div class="flex items-center space-x-3">
+          <!-- Gestor de Columnas -->
+          <app-column-manager
+            [config]="columnManagerConfig"
+            [columns]="tableColumns"
+            [dataSource]="employees"
+            (columnChange)="onColumnManagerChange($event)"
+            (columnsApply)="onColumnsApply($event)"
+            (columnsReset)="onColumnsReset()"
+          ></app-column-manager>
+          
+          <div class="text-sm text-fiori-subtext">
+            <span>Mostrando {{ employees.length }} de {{ totalCount }} Personal</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay de loading -->
+    <div *ngIf="loading" class="absolute inset-0 z-10 flex items-center justify-center bg-white/70">
+      <div class="text-center p-4">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
+        <p class="text-sm text-gray-500">Cargando Personal...</p>
+      </div>
+    </div>
+
+    <!-- ag-Grid Container -->
+    <div class="relative h-[70vh]">
+      <!-- ag-Grid -->
+      <div class="ag-theme-quartz w-full h-full">
+        <ag-grid-angular
+          #agGrid
+          [columnDefs]="columnDefs"
+          [rowData]="employees"
+          class="w-full h-full"
+          [gridOptions]="gridOptions"
+          (gridReady)="onGridReady($event)"
+        ></ag-grid-angular>
+      </div>
+
+      <!-- Estado vacío -->
+      <div
+        *ngIf="!loading && (!employees || employees.length === 0)"
+        class="absolute inset-0 flex items-center justify-center bg-fiori-surface"
+      >
+        <div class="text-center p-8">
+          <div class="w-16 h-16 bg-fiori-background rounded-xl flex items-center justify-center mx-auto mb-4">
+            <lucide-icon name="users" class="w-8 h-8 text-fiori-subtext"></lucide-icon>
+          </div>
+          <div class="text-lg font-semibold text-fiori-text mb-2">
+            No hay empleados registrados
+          </div>
+          <p class="text-fiori-subtext mb-4 max-w-sm">
+            Los empleados que tengan turnos asignados aparecerán aquí
+          </p>
+        </div>
+      </div>
+    </div>
+    
+
+    <app-fiori-paginator
+      [totalRecords]="totalCount"
+      [pageSize]="pageSize"
+      [pageNumber]="pageNumber"
+      [pageSizeOptions]="[5, 10, 25, 50]"
+      [showAllOption]="true"
+      [loading]="false"
+      (pageChange)="onPageChange2($event)">
+    </app-fiori-paginator>
+
+
+  </div>
+  
+  <!-- Menú flotante de acciones -->
+  <div 
+    *ngIf="activeMenuRow !== null"
+    class="action-menu fixed z-50 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-[200px]"
+    [style.left.px]="menuPosition.x"
+    [style.top.px]="menuPosition.y">
+    
+    <button 
+      (click)="onMenuAction('calendar', activeMenuRow!)"
+      class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+      <lucide-icon name="calendar" class="w-4 h-4 mr-3 text-green-600"></lucide-icon>
+      Ver Calendario
+    </button>
+    
+    <button 
+      (click)="onMenuAction('edit', activeMenuRow!)"
+      class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+      <lucide-icon name="edit" class="w-4 h-4 mr-3 text-blue-600"></lucide-icon>
+      Editar Asignación
+    </button>
+    
+    <div class="border-t border-gray-100 my-1"></div>
+    
+    <button 
+      (click)="onMenuAction('compensatory', activeMenuRow!)"
+      class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+      <lucide-icon name="calendar-plus" class="w-4 h-4 mr-3 text-amber-600"></lucide-icon>
+      Registrar Día Compensatorio
+    </button>
+    
+    <div class="border-t border-gray-100 my-1"></div>
+    
+    <button 
+      (click)="onMenuAction('delete', activeMenuRow!)"
+      class="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center">
+      <lucide-icon name="trash-2" class="w-4 h-4 mr-3"></lucide-icon>
+      Eliminar
+    </button>
+  </div>
+</div>

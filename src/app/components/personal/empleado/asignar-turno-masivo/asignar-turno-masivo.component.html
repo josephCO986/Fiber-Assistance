@@ -1,0 +1,723 @@
+<!-- Layout tipo modal con header fijo, contenido scrolleable y footer fijo -->
+<div class="h-full flex flex-col">
+  
+  <!-- Header fijo - Steps Navigation compacto -->
+  <div class="flex-shrink-0 bg-gray-100 border-b border-gray-200 px-4 py-2">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-6">
+        <!-- Paso 1: Filtrar -->
+        <div class="flex items-center space-x-2"
+             [class]="currentStep >= 1 ? 'text-blue-600' : 'text-gray-400'">
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium"
+               [class]="currentStep >= 1 ? 'bg-blue-600 text-white' : 'bg-gray-300 text-gray-600'">
+            <lucide-icon name="filter" class="w-3 h-3"></lucide-icon>
+          </div>
+          <span class="text-sm font-medium">Filtrar</span>
+          <span class="text-xs text-gray-500">Sede y Área</span>
+        </div>
+
+        <!-- Separador -->
+        <div class="w-8 h-px bg-gray-300"></div>
+
+        <!-- Paso 2: Personal -->
+        <div class="flex items-center space-x-2"
+             [class]="currentStep >= 2 ? 'text-blue-600' : 'text-gray-400'">
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium"
+               [class]="currentStep >= 2 ? 'bg-blue-600 text-white' : 'bg-gray-300 text-gray-600'">
+            <lucide-icon name="users" class="w-3 h-3"></lucide-icon>
+          </div>
+          <span class="text-sm font-medium">Personal</span>
+          <span class="text-xs text-gray-500">Seleccionar Personal</span>
+        </div>
+
+        <!-- Separador -->
+        <div class="w-8 h-px bg-gray-300"></div>
+
+        <!-- Paso 3: Turno -->
+        <div class="flex items-center space-x-2"
+             [class]="currentStep >= 3 ? 'text-blue-600' : 'text-gray-400'">
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium"
+               [class]="currentStep >= 3 ? 'bg-blue-600 text-white' : 'bg-gray-300 text-gray-600'">
+            <lucide-icon name="clock" class="w-3 h-3"></lucide-icon>
+          </div>
+          <span class="text-sm font-medium">Turno</span>
+          <span class="text-xs text-gray-500">Asignar y confirmar</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido principal con scroll -->
+  <div class="flex-1 overflow-y-auto">
+    <!-- Step Content -->
+      <!-- Paso 1: Filtros -->
+      <div *ngIf="currentStep === 1" class="p-4">
+        <form [formGroup]="filtroForm">
+          <!-- Progress Header -->
+          <div class="mb-4">
+            <h2 class="text-lg font-semibold text-fiori-text mb-1">
+              Selecciona Sede, Centro de Costo y Área
+            </h2>
+            <p class="text-sm text-fiori-subtext">
+              Primero define la ubicación para filtrar el personal disponible
+            </p>
+          </div>
+
+          <!-- Loading State -->
+          <div
+            *ngIf="!datosListos"
+            class="flex items-center justify-center py-16"
+          >
+            <div class="text-center">
+              <div
+                class="animate-spin rounded-full h-12 w-12 border-b-2 border-fiori-primary mx-auto mb-4"
+              ></div>
+              <p class="text-fiori-subtext">Cargando datos...</p>
+            </div>
+          </div>
+
+          <!-- Content - Layout en dos columnas como en la imagen -->
+          <div *ngIf="datosListos" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- Columna Izquierda: Sede y Centro de Costo -->
+            <div class="space-y-6">
+              <!-- Sede -->
+              <div class="space-y-2">
+                <div class="flex items-center space-x-2">
+                  <lucide-icon name="building" class="text-gray-600 w-5 h-5"></lucide-icon>
+                  <label class="text-sm font-medium text-gray-700">Sede</label>
+                </div>
+                <div class="relative">
+                  <input 
+                    type="text" 
+                    [value]="getSedeFilterText()"
+                    (input)="onSedeFilterChange($event)"
+                    (focus)="onSedeFocus()"
+                    (blur)="onSedeBlur()"
+                    placeholder="Buscar sede..."
+                    class="w-full pl-8 pr-3 py-2.5 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    [class.border-red-500]="filtroForm.get('sede')?.hasError('required') && filtroForm.get('sede')?.touched">
+                  <div class="absolute left-2.5 top-1/2 transform -translate-y-1/2">
+                    <lucide-icon name="search" class="w-4 h-4 text-gray-400"></lucide-icon>
+                  </div>
+                  
+                  <!-- Dropdown de sedes -->
+                  <div *ngIf="showSedeDropdown && filteredSedesArray && filteredSedesArray.length > 0" 
+                       class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    <div *ngFor="let sede of filteredSedesArray; trackBy: trackBySedeId" 
+                         (mousedown)="onSedeSelected(sede)"
+                         class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0">
+                      <div class="text-sm font-medium text-gray-900">{{ sede.descripcion }}</div>
+                      <div class="text-xs text-gray-500">ID: {{ sede.categoriaAuxiliarId }}</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div *ngIf="filtroForm.get('sede')?.hasError('required') && filtroForm.get('sede')?.touched"
+                     class="text-xs text-red-500">
+                  Sede es requerida
+                </div>
+              </div>
+
+              <!-- Centro de Costo -->
+              <div class="space-y-2">
+                <div class="flex items-center space-x-2">
+                  <lucide-icon name="landmark" class="text-gray-600 w-5 h-5"></lucide-icon>
+                  <label class="text-sm font-medium text-gray-700">Centro de Costo <span class="text-red-500">*</span></label>
+                </div>
+                <div class="relative">
+                  <input 
+                    type="text" 
+                    [value]="getCostCenterFilterText()"
+                    (input)="onCostCenterFilterChange($event)"
+                    (focus)="onCostCenterFocus()"
+                    (blur)="onCostCenterBlur()"
+                    placeholder="Buscar centro de costo..."
+                    class="w-full pl-8 pr-3 py-2.5 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    [class.border-red-500]="filtroForm.get('centroCosto')?.hasError('required') && filtroForm.get('centroCosto')?.touched">
+                  <div class="absolute left-2.5 top-1/2 transform -translate-y-1/2">
+                    <lucide-icon name="search" class="w-4 h-4 text-gray-400"></lucide-icon>
+                  </div>
+                  
+                  <!-- Dropdown de centros de costo -->
+                  <div *ngIf="showCostCenterDropdown && filteredCostCentersArray && filteredCostCentersArray.length > 0" 
+                       class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    <div *ngFor="let cc of filteredCostCentersArray; trackBy: trackByCostCenterId" 
+                         (mousedown)="onCostCenterSelected(cc)"
+                         class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0">
+                      <div class="text-sm font-medium text-gray-900">{{ cc.descripcion }}</div>
+                      <div class="text-xs text-gray-500">ID: {{ cc.ccostoId }}</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div *ngIf="filtroForm.get('centroCosto')?.hasError('required') && filtroForm.get('centroCosto')?.touched"
+                     class="text-xs text-red-500">
+                  Centro de costo es requerido
+                </div>
+
+                <div class="p-3 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  El centro de costo será aplicado para el rango de fecha seleccionado.
+                </div>
+              </div>
+            </div>
+            
+            <!-- Columna Derecha: Rango de Fechas -->
+            <div class="space-y-4">
+              <!-- Header con icono -->
+              <div class="flex items-center space-x-2">
+                <lucide-icon name="calendar" class="text-gray-700 w-5 h-5"></lucide-icon>
+                <h3 class="text-base font-semibold text-gray-800">Rango de Fechas</h3>
+              </div>
+              
+              <!-- Descripción -->
+              <p class="text-sm text-gray-600">Define el período de aplicación de la asignación</p>
+              
+              <!-- Input con label integrado -->
+              <div class="space-y-2">
+                <label class="block text-sm font-medium text-gray-700">
+                  Rango de Fechas <span class="text-red-500">*</span>
+                </label>
+                
+                <app-date-range-picker
+                  formControlName="dateRange"
+                  [required]="true"
+                  placeholder="01/07/2024 - 31/07/2024"
+                  size="md"
+                  theme="default"
+                  (dateRangeChange)="onDateRangeSelected($event)">
+                </app-date-range-picker>
+                
+                <!-- Error message -->
+                <div *ngIf="filtroForm.get('dateRange')?.hasError('required') && filtroForm.get('dateRange')?.touched"
+                     class="text-xs text-red-500">
+                  Rango de fechas es requerido
+                </div>
+              </div>
+
+              <!-- Botones de rango rápido -->
+              <div class="flex flex-wrap gap-2">
+                <button type="button" (click)="setPresetDateRange('thisWeek')" 
+                        class="px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-100 hover:bg-blue-200 rounded-md transition-colors">
+                  Esta Semana
+                </button>
+                <button type="button" (click)="setPresetDateRange('nextWeek')" 
+                        class="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors">
+                  Siguiente Semana
+                </button>
+                <button type="button" (click)="setPresetDateRange('thisMonth')" 
+                        class="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors">
+                  Este Mes
+                </button>
+                <button type="button" (click)="setPresetDateRange('wholeYear')" 
+                        class="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors">
+                  Todo El Año
+                </button>
+              </div>
+
+              <!-- Info bullets compacto -->
+              <div class="flex flex-col space-y-1 text-xs text-gray-500">
+                <div class="flex items-start space-x-1">
+                  <span class="text-gray-400">•</span>
+                  <span>La fecha de inicio determina cuándo comenzará la asignación de turnos.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- Paso 2: Personal -->
+      <div *ngIf="currentStep === 2" class="p-4">
+        <form [formGroup]="personalForm">
+         
+          <!-- Loading -->
+          <div
+            *ngIf="loadingPersonal"
+            class="flex items-center justify-center py-16"
+          >
+            <div class="text-center">
+              <div
+                class="animate-spin rounded-full h-12 w-12 border-b-2 border-fiori-primary mx-auto mb-4"
+              ></div>
+              <p class="text-fiori-subtext">Cargando personal...</p>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div *ngIf="!loadingPersonal">
+            <!-- Personal ag-Grid -->
+            <div
+              class="bg-white border border-fiori-border rounded-xl shadow-fioriSm overflow-hidden"
+            >
+              <!-- Header con información -->
+              <div class="px-6 py-3 border-b border-fiori-border bg-fiori-muted">
+                <div class="flex items-center justify-between gap-4 mb-3">
+                  <div class="text-lg font-semibold text-fiori-text">
+                    Personal Disponible
+                  </div>
+                  
+                  <!-- Stats -->
+                  <div class="text-sm text-fiori-subtext whitespace-nowrap">
+                    <span class="font-medium text-fiori-text">{{ getSelectedCount() }}</span> / {{ personalFiltrado.length }} seleccionados
+                  </div>
+                </div>
+                
+                <!-- Leyenda y información adicional -->
+                <div class="flex items-center justify-between gap-4 py-2 px-3 bg-gray-50 rounded-lg text-xs">
+                  <!-- Leyenda de colores con contadores -->
+                  <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                      <span class="text-green-600 font-medium">Activos ({{ getActivosCount() }})</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                      <span class="text-red-600 font-medium">Cesados ({{ getCesadosCount() }})</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-3 h-3 bg-amber-500 rounded-full"></div>
+                      <span class="text-amber-600 font-medium">Vacaciones ({{ getVacacionesCount() }})</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Rango de fechas seleccionado -->
+                  <div *ngIf="getSelectedDateRange()" class="flex items-center gap-1.5 text-blue-600">
+                    <lucide-icon name="calendar" class="w-3 h-3"></lucide-icon>
+                    <span class="font-medium">{{ getSelectedDateRange() }}</span>
+                  </div>
+                </div>
+                
+                <!-- Filtros en una línea compacta -->
+                <div class="flex items-center gap-4">
+                  <!-- Search Input -->
+                  <div class="relative flex-1 max-w-sm">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <lucide-icon name="search" class="h-4 w-4 text-fiori-subtext"></lucide-icon>
+                    </div>
+                    <input
+                      type="text"
+                      id="search"
+                      [(ngModel)]="searchTermPersonal"
+                      [ngModelOptions]="{ standalone: true }"
+                      (keyup.enter)="onSearchPersonalChange()"
+                      class="block w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-sm bg-white"
+                      placeholder="Buscar personal..."
+                    />
+                  </div>
+                  
+                  <!-- Selector de Áreas compacto -->
+                  <div class="relative flex-1 max-w-sm">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <lucide-icon name="filter" class="h-4 w-4 text-fiori-subtext"></lucide-icon>
+                    </div>
+                    <input 
+                      type="text" 
+                      [value]="getAreaFilterText()"
+                      (input)="onAreaFilterChange($event)"
+                      (focus)="onAreaFocus()"
+                      (blur)="onAreaBlur()"
+                      placeholder="Areas"
+                      class="block w-full pl-9 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-sm bg-white"
+                      readonly>
+                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                      <lucide-icon name="chevron-down" class="h-4 w-4 text-fiori-subtext"></lucide-icon>
+                    </div>
+                    
+                    <!-- Dropdown de áreas -->
+                    <div *ngIf="showAreaDropdown && filteredAreasArray && filteredAreasArray.length > 0" 
+                         class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                      <div *ngFor="let area of filteredAreasArray; trackBy: trackByAreaId" 
+                           (mousedown)="onAreaSelected(area)"
+                           class="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0">
+                        <div class="text-sm font-medium text-gray-900">{{ area.descripcion }}</div>
+                        <div class="text-xs text-gray-500">ID: {{ area.areaId }}</div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Clear Button -->
+                  <button
+                    type="button"
+                    (click)="clearSelection()"
+                    [disabled]="getSelectedCount() === 0 && !selectedArea"
+                    class="px-3 py-2 text-sm font-medium text-blue-600 hover:text-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Limpiar
+                  </button>
+                </div>
+                
+                <!-- Mostrar área seleccionada -->
+                <div *ngIf="selectedArea" class="mt-3">
+                  <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-sm">
+                    <lucide-icon name="filter" class="w-3 h-3"></lucide-icon>
+                    <span>{{ selectedArea.descripcion }}</span>
+                    <button 
+                      type="button"
+                      (click)="removeAreaSelection()"
+                      class="hover:text-red-600 transition-colors">
+                      <lucide-icon name="x" class="w-3 h-3"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Loading Overlay -->
+              <div
+                *ngIf="loadingPersonal"
+                class="absolute inset-0 z-10 flex items-center justify-center bg-white/70"
+              >
+                <div class="text-center p-4">
+                  <div
+                    class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fiori-primary mb-2"
+                  ></div>
+                  <p class="text-sm text-fiori-subtext">Cargando empleados...</p>
+                </div>
+              </div>
+
+              <!-- ag-Grid Container, altura de acuerdo a la altura de la ventana -->
+              <div class="relative h-[calc(100vh-400px)]">
+                <!-- ag-Grid -->
+                <div class="ag-theme-quartz w-full h-full">
+                  <ag-grid-angular
+                    #agGrid
+                    [columnDefs]="columnDefs"
+                    [rowData]="personalFiltrado"
+                    class="w-full h-full"
+                    [gridOptions]="gridOptions"
+                    (gridReady)="onGridReady($event)"
+                  ></ag-grid-angular>
+                </div>
+
+                <!-- Estado vacío -->
+                <div
+                  *ngIf="!loadingPersonal && (!personalFiltrado || personalFiltrado.length === 0)"
+                  class="absolute inset-0 flex items-center justify-center bg-fiori-surface"
+                >
+                  <div class="text-center p-8">
+                    <div class="w-16 h-16 bg-fiori-background rounded-xl flex items-center justify-center mx-auto mb-4">
+                      <lucide-icon name="search-x" class="w-8 h-8 text-fiori-subtext"></lucide-icon>
+                    </div>
+                    <div class="text-lg font-semibold text-fiori-text mb-2">
+                      No se encontraron empleados
+                    </div>
+                    <p class="text-fiori-subtext mb-4 max-w-sm">
+                      Intenta ajustar los filtros o seleccionar diferentes criterios
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pagination -->
+              <app-fiori-paginator
+                [totalRecords]="totalCount"
+                [pageSize]="pageSize"
+                [pageNumber]="paginaActual"
+                [pageSizeOptions]="[5, 10, 25, 50]"
+                [showAllOption]="true"
+                [loading]="loadingPersonal"
+                (pageChange)="onPageChangeCustom($event)">
+              </app-fiori-paginator>
+            </div>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- Paso 3: Turno -->
+      <div *ngIf="currentStep === 3" class="p-6 bg-gray-50">
+        <form [formGroup]="turnoForm">
+          <!-- Header -->
+          <div class="mb-6">
+            <h2 class="text-xl font-bold text-gray-800">Selecciona el Turno</h2>
+            <p class="text-sm text-gray-500">Elige un turno de la lista y revisa los detalles antes de confirmar la asignación.</p>
+          </div>
+
+          <!-- Loading -->
+          <div *ngIf="loadingTurnos" class="flex items-center justify-center py-16">
+            <div class="text-center">
+              <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p class="text-gray-500">Cargando turnos...</p>
+            </div>
+          </div>
+
+          <!-- Content Grid -->
+          <div *ngIf="!loadingTurnos && turnos.length > 0" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Columna Izquierda: Lista de Turnos -->
+            <div class="bg-white p-4 rounded-lg border border-gray-200">
+              <!-- Header de la columna -->
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-semibold text-gray-700">Turnos Disponibles</h3>
+                <button type="button" (click)="crearNuevoTurno()" class="flex items-center text-sm text-blue-600 hover:text-blue-800 font-medium">
+                  <lucide-icon name="plus-circle" class="w-4 h-4 mr-1"></lucide-icon>
+                  Crear Turno
+                </button>
+              </div>
+
+              <!-- Buscador de Turnos -->
+              <div class="relative mb-4">
+                <lucide-icon name="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></lucide-icon>
+                <input 
+                  type="text"
+                  [(ngModel)]="turnoSearchTerm"
+                  (input)="filtrarTurnos()"
+                  [ngModelOptions]="{standalone: true}"
+                  placeholder="Buscar turno por nombre..."
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                />
+              </div>
+
+              <!-- Lista de Turnos -->
+              <div class="max-h-[450px] overflow-y-auto space-y-2 pr-2">
+                <div *ngFor="let turno of turnosFiltrados"
+                     (click)="onTurnoSelected(turno)"
+                     class="p-4 border rounded-lg cursor-pointer transition-all duration-200"
+                     [class.bg-blue-50]="turnoForm.get('turno')?.value === turno.id"
+                     [class.border-blue-500]="turnoForm.get('turno')?.value === turno.id"
+                     [class.shadow-md]="turnoForm.get('turno')?.value === turno.id"
+                     [class.border-gray-200]="turnoForm.get('turno')?.value !== turno.id"
+                     [class.hover:border-blue-400]="turnoForm.get('turno')?.value !== turno.id"
+                     [class.hover:bg-gray-50]="turnoForm.get('turno')?.value !== turno.id">
+                  
+                  <div class="flex items-center justify-between">
+                    <h4 class="font-semibold text-gray-800">{{ turno.alias }}</h4>
+                    <div *ngIf="turnoForm.get('turno')?.value === turno.id" class="px-2 py-0.5 text-xs font-medium text-blue-700 bg-blue-200 rounded-full">
+                      Seleccionado
+                    </div>
+                  </div>
+                  <p class="text-sm text-gray-500">Total Semanal: {{ formatDuracion(getTurnoDuracionSemanal(turno)) }}</p>
+                </div>
+                <!-- Estado vacío de búsqueda -->
+                <div *ngIf="turnosFiltrados.length === 0 && turnos.length > 0" class="text-center py-8 text-gray-500">
+                  <lucide-icon name="search-x" class="w-8 h-8 mx-auto mb-2"></lucide-icon>
+                  <p class="font-medium">No se encontraron turnos</p>
+                  <p class="text-sm">Intenta con otro término de búsqueda.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Columna Derecha: Detalles de Asignación -->
+            <div class="bg-white p-4 rounded-lg border border-gray-200">
+              <h3 class="font-semibold text-gray-700 mb-4 flex items-center">
+                <lucide-icon name="file-text" class="w-5 h-5 mr-2 text-gray-500"></lucide-icon>
+                Detalles de Asignación
+              </h3>
+
+              <div *ngIf="!getTurnoSeleccionado()" class="flex flex-col items-center justify-center h-full text-center text-gray-500 p-8 border-2 border-dashed rounded-lg">
+                <lucide-icon name="clock" class="w-12 h-12 mb-2"></lucide-icon>
+                <p class="font-medium">Selecciona un turno</p>
+                <p class="text-sm">Los detalles del horario aparecerán aquí.</p>
+              </div>
+
+              <div *ngIf="getTurnoSeleccionado() as turnoSeleccionado" class="space-y-4">
+                <!-- Horario del Turno -->
+                <div>
+                  <h4 class="font-medium text-fiori-text mb-3 text-sm">Horario del Turno Seleccionado</h4>
+                  <div class="space-y-2 max-h-[320px] overflow-y-auto">
+                    <div *ngFor="let horario of getHorariosValidos(turnoSeleccionado)" class="p-3 rounded-lg bg-fiori-muted border border-fiori-border/50">
+                      <!-- Día y horario principal -->
+                      <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-medium text-fiori-text">{{ getDayName(horario.dayIndex) }}</span>
+                        <span class="text-base font-semibold text-fiori-primary">{{ horario.inTime }} - {{ horario.outTime }}</span>
+                      </div>
+                      
+                      <!-- Detalles de horas - Colores más sutiles -->
+                      <div class="flex items-center justify-between text-xs">
+                        <!-- Trabajo -->
+                        <div class="flex items-center space-x-1">
+                          <div class="w-2 h-2 bg-fiori-success/60 rounded-full"></div>
+                          <span class="text-fiori-subtext">Trabajo:</span>
+                          <span class="font-medium text-fiori-text">{{ horario.workHours || '0h 0m' }}</span>
+                        </div>
+                        
+                        <!-- Descanso -->
+                        <div class="flex items-center space-x-1">
+                          <div class="w-2 h-2 bg-fiori-warning/60 rounded-full"></div>
+                          <span class="text-fiori-subtext">Descanso:</span>
+                          <span class="font-medium text-fiori-text">{{ horario.breakHours || '0h 0m' }}</span>
+                        </div>
+                        
+                        <!-- Extras -->
+                        <div class="flex items-center space-x-1">
+                          <div class="w-2 h-2 bg-fiori-accent/60 rounded-full"></div>
+                          <span class="text-fiori-subtext">Extras:</span>
+                          <span class="font-medium text-fiori-text">{{ horario.overtimeHours || '0h 0m' }}</span>
+                        </div>
+                        
+                        <!-- Total -->
+                        <div class="flex items-center space-x-1">
+                          <div class="w-2 h-2 bg-fiori-info/60 rounded-full"></div>
+                          <span class="text-fiori-subtext">Total:</span>
+                          <span class="font-medium text-fiori-text">{{ horario.totalDuration || '0h 0m' }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Resumen Semanal - Más sutil -->
+                  <div class="mt-3 p-3 bg-fiori-muted border border-fiori-border rounded-lg">
+                    <div class="text-sm font-medium text-fiori-text mb-2">Resumen Semanal</div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <!-- Trabajo semanal -->
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-1.5">
+                          <div class="w-2 h-2 bg-fiori-success/60 rounded-full"></div>
+                          <span class="text-xs text-fiori-subtext">Trabajo:</span>
+                        </div>
+                        <span class="text-xs font-medium text-fiori-text">{{ formatDuracion(getTurnoDuracionSemanal(turnoSeleccionado)) }}</span>
+                      </div>
+                      
+                      <!-- Descanso semanal -->
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-1.5">
+                          <div class="w-2 h-2 bg-fiori-warning/60 rounded-full"></div>
+                          <span class="text-xs text-fiori-subtext">Descanso:</span>
+                        </div>
+                        <span class="text-xs font-medium text-fiori-text">{{ formatDuracion(getTotalBreakHours(turnoSeleccionado)) }}</span>
+                      </div>
+                      
+                      <!-- Extras semanales -->
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-1.5">
+                          <div class="w-2 h-2 bg-fiori-accent/60 rounded-full"></div>
+                          <span class="text-xs text-fiori-subtext">Extras:</span>
+                        </div>
+                        <span class="text-xs font-medium text-fiori-text">{{ formatDuracion(getTotalOvertimeHours(turnoSeleccionado)) }}</span>
+                      </div>
+                      
+                      <!-- Total semanal -->
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-1.5">
+                          <div class="w-2 h-2 bg-fiori-info/60 rounded-full"></div>
+                          <span class="text-xs text-fiori-subtext">Total:</span>
+                        </div>
+                        <span class="text-xs font-semibold text-fiori-primary">{{ formatDuracion(getTotalDurationHours(turnoSeleccionado)) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Observaciones -->
+                <div>
+                  <label for="observaciones" class="block text-sm font-medium text-gray-600 mb-1">Observaciones</label>
+                  <textarea
+                    id="observaciones"
+                    formControlName="observaciones"
+                    rows="3"
+                    class="block w-full border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm p-2"
+                    placeholder="Añade notas adicionales sobre esta asignación..."></textarea>
+                </div>
+
+                <!-- Alerta de Confirmación -->
+                <div class="p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800">
+                  <div class="flex">
+                    <div class="flex-shrink-0">
+                      <lucide-icon name="alert-triangle" class="h-5 w-5 text-yellow-400"></lucide-icon>
+                    </div>
+                    <div class="ml-3">
+                      <p class="text-sm">
+                        Estás a punto de asignar el turno <strong class="font-semibold">{{ turnoSeleccionado.alias }}</strong>
+                        a <strong class="font-semibold">{{ getSelectedCount() }} persona(s)</strong>
+                        <span *ngIf="filtroForm.get('dateRange')?.value?.start">
+                          desde el <strong class="font-semibold">{{ filtroForm.get('dateRange')?.value?.start | date:'dd/MM/yyyy' }}</strong>
+                        </span>
+                        <span *ngIf="filtroForm.get('dateRange')?.value?.end">
+                          hasta el <strong class="font-semibold">{{ filtroForm.get('dateRange')?.value?.end | date:'dd/MM/yyyy' }}</strong>.
+                        </span>
+                        <span *ngIf="!filtroForm.get('dateRange')?.value?.end">
+                          de forma indefinida.
+                        </span>
+                        Revisa los detalles antes de confirmar.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- No turnos -->
+          <div *ngIf="!loadingTurnos && turnos.length === 0" class="text-center py-16">
+            <div class="text-gray-500">
+              <lucide-icon name="clock" class="w-16 h-16 mx-auto mb-4 text-gray-300"></lucide-icon>
+              <p class="text-lg font-medium">No hay turnos disponibles</p>
+              <p class="text-sm">Contacta al administrador para configurar nuevos turnos.</p>
+            </div>
+          </div>
+        </form>
+      </div>
+  </div>
+
+  <!-- Footer fijo - Actions -->
+  <div class="flex-shrink-0 bg-gray-50 px-6 py-4 border-t border-gray-200">
+    <!-- Paso 1: Solo botón Siguiente -->
+    <div *ngIf="currentStep === 1" class="flex justify-end">
+      <button
+        type="button"
+        [disabled]="!filtroForm.valid"
+        (click)="nextStep()"
+        class="inline-flex items-center px-6 py-3 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary focus:outline-none focus:ring-4 focus:ring-fiori-primary/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <span>Siguiente</span>
+        <lucide-icon name="arrow-right" class="ml-2 w-4 h-4"></lucide-icon>
+      </button>
+    </div>
+
+    <!-- Paso 2: Anterior y Siguiente -->
+    <div *ngIf="currentStep === 2" class="flex justify-between">
+      <button
+        type="button"
+        (click)="previousStep()"
+        class="inline-flex items-center px-6 py-3 bg-blue-100 text-blue-700 text-sm font-medium rounded-lg hover:bg-blue-200 focus:outline-none focus:ring-4 focus:ring-blue-200/50 transition-colors"
+      >
+        <lucide-icon name="arrow-left" class="mr-2 w-4 h-4"></lucide-icon>
+        <span>Anterior</span>
+      </button>
+
+      <div class="flex items-center space-x-4">
+        <div class="text-sm text-gray-600">
+          <span class="font-medium">{{ getSelectedCount() }}</span> empleados seleccionados
+        </div>
+        <button
+          type="button"
+          [disabled]="getSelectedCount() === 0"
+          (click)="nextStep()"
+          class="inline-flex items-center px-6 py-3 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary focus:outline-none focus:ring-4 focus:ring-fiori-primary/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span>Siguiente</span>
+          <lucide-icon name="arrow-right" class="ml-2 w-4 h-4"></lucide-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- Paso 3: Anterior y Guardar -->
+    <div *ngIf="currentStep === 3" class="flex justify-between">
+      <button
+        type="button"
+        (click)="previousStep()"
+        class="inline-flex items-center px-6 py-3 bg-blue-100 text-blue-700 text-sm font-medium rounded-lg hover:bg-blue-200 focus:outline-none focus:ring-4 focus:ring-blue-200/50 transition-colors"
+      >
+        <lucide-icon name="arrow-left" class="mr-2 w-4 h-4"></lucide-icon>
+        <span>Anterior</span>
+      </button>
+
+      <div class="flex items-center space-x-4">
+        <div class="text-sm text-gray-600">
+          <span class="font-medium">{{ getSelectedCount() }}</span> empleados • 
+          <span class="font-medium">{{ getTurnoSeleccionado()?.alias || 'Sin turno' }}</span>
+        </div>
+        <button
+          type="button"
+          [disabled]="!turnoForm.valid"
+          (click)="guardarAsignacion()"
+          class="inline-flex items-center px-6 py-3 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary focus:outline-none focus:ring-4 focus:ring-fiori-primary/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <lucide-icon name="save" class="mr-2 w-4 h-4"></lucide-icon>
+          <span>Guardar Asignación</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

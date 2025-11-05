@@ -1,0 +1,219 @@
+<!-- Componente Calendar View para Horarios de Empleados -->
+<div class="h-full flex flex-col bg-white">
+  
+  <!-- Header fijo con información del empleado -->
+  <div class="flex-shrink-0 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200 px-6 py-4">
+    <div class="flex items-center justify-between">
+      <!-- Información del empleado -->
+      <div class="flex items-center space-x-4">
+        <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-white">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5a2.25 2.25 0 0 0 2.25-2.25m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5a2.25 2.25 0 0 1 21 9v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-gray-800">{{ getEmployeeName() }}</h3>
+          <p class="text-sm text-gray-600">Horarios de Trabajo</p>
+        </div>
+      </div>
+
+      <!-- Información del turno y estadísticas compactas -->
+      <div class="text-right">
+        <div class="text-sm font-medium text-gray-700">
+          Turno: <span class="text-blue-600 font-semibold">{{ getTurnoInfo() }}</span>
+        </div>
+        <div class="text-xs text-gray-500 mt-1">
+          <span>{{ getDateRange() }}</span>
+        </div>
+        <!-- Estadísticas compactas -->
+        <div class="flex items-center justify-end space-x-3 mt-2">
+          <div class="flex items-center space-x-1 text-xs text-gray-600">
+            <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+            <span>{{ getTotalSchedulesCount() }} horarios</span>
+          </div>
+          <div class="flex items-center space-x-1 text-xs" 
+               [class.text-orange-600]="getExceptionsCount() > 0"
+               [class.text-gray-500]="getExceptionsCount() === 0">
+            <div class="w-2 h-2 rounded-full" 
+                 [class.bg-orange-500]="getExceptionsCount() > 0"
+                 [class.bg-gray-400]="getExceptionsCount() === 0"></div>
+            <span>{{ getExceptionsCount() }} excepciones</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controles del calendario -->
+  <div class="flex-shrink-0 bg-gray-50 border-b border-gray-200 px-6 py-3">
+    <div class="flex items-center justify-between">
+      <!-- Navegación del calendario -->
+      <div class="flex items-center space-x-4">
+        <div class="flex items-center space-x-1">
+          <button 
+            (click)="previousMonth()"
+            class="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+            title="Mes anterior">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+            </svg>
+          </button>
+          
+          <button 
+            (click)="goToToday()"
+            class="px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-lg transition-colors">
+            Hoy
+          </button>
+          
+          <button 
+            (click)="nextMonth()"
+            class="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+            title="Mes siguiente">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Título del mes/año actual -->
+        <h2 class="text-lg font-semibold text-gray-800">
+          {{ getCurrentViewTitle() }}
+        </h2>
+      </div>
+
+      <!-- Leyenda -->
+      <div class="flex items-center space-x-4 text-xs">
+        <div class="flex items-center space-x-2">
+          <div class="w-3 h-3 rounded-sm" style="background-color: #dbeafe; border: 1px solid #3b82f6;"></div>
+          <span class="text-gray-600">Horario Normal</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <div class="w-3 h-3 rounded-sm" style="background-color: #fed7aa; border: 1px solid #fb923c;"></div>
+          <span class="text-gray-600">Excepción</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <div class="w-3 h-3 rounded-sm" style="background-color: #fef3c7; border: 1px solid #f59e0b;"></div>
+          <span class="text-gray-600">Feriado</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <div class="w-3 h-3 rounded-sm" style="background-color: #e5e7eb; border: 1px solid #9ca3af;"></div>
+          <span class="text-gray-600">Fecha Pasada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendario principal -->
+  <div class="flex-1 overflow-hidden relative">
+    <!-- Spinner de Carga -->
+    <div *ngIf="isLoading" class="absolute inset-0 bg-white/70 z-10 flex items-center justify-center">
+      <div class="text-center">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
+        <p class="text-sm text-gray-500">Cargando horarios...</p>
+      </div>
+    </div>
+
+    <div class="h-full p-4">
+      <full-calendar 
+        #calendar
+        [options]="calendarOptions"
+        class="h-full">
+      </full-calendar>
+    </div>
+  </div>
+
+  <!-- Footer con información adicional -->
+  <div class="flex-shrink-0 bg-gray-50 border-t border-gray-200 px-6 py-3">
+    <div class="flex items-center justify-between text-sm text-gray-600">
+      <div class="flex items-center space-x-4">
+        <span>💡 <strong>Tip:</strong> Haz clic en una fecha para ver opciones</span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span>Vista de Calendario - {{ getTurnoInfo() }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menú Flotante Contextual -->
+  <div 
+    *ngIf="showContextMenu" 
+    class="context-menu fixed z-50 bg-white rounded-lg shadow-xl border border-gray-200 min-w-48 animate-fade-in"
+    [style.left.px]="contextMenuPosition.x"
+    [style.top.px]="contextMenuPosition.y">
+    
+    <!-- Header del menú -->
+    <div class="px-4 py-3 border-b border-gray-100 bg-gray-50 rounded-t-lg">
+      <div class="flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-blue-600">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5a2.25 2.25 0 0 0 2.25-2.25m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5a2.25 2.25 0 0 1 21 9v7.5" />
+        </svg>
+        <span class="text-sm font-medium text-gray-700">{{ selectedDateInfo?.dateStr | date:'fullDate':'':'es-ES' }}</span>
+      </div>
+    </div>
+
+    <!-- Opciones del menú -->
+    <div class="py-2">
+      <!-- Ver horario (si existe horario) -->
+      <button 
+        *ngIf="selectedDateInfo?.hasSchedule"
+        (click)="viewScheduleDetails()"
+        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-3 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+        </svg>
+        <span>Ver Horario</span>
+      </button>
+
+
+      <!-- Cambiar horario para este día (solo fechas futuras sin cambios) -->
+      <button 
+        *ngIf="!selectedDateInfo?.isPastDate && !selectedDateInfo?.isException"
+        (click)="addException()"
+        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-700 flex items-center space-x-3 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+        <span>Cambiar Horario para este Día</span>
+      </button>
+
+      <!-- Restaurar horario normal (si es excepción y no es fecha pasada) -->
+      <button 
+        *ngIf="selectedDateInfo?.isException && !selectedDateInfo?.isPastDate"
+        (click)="removeException()"
+        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 flex items-center space-x-3 transition-colors border-t border-gray-100">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+        </svg>
+        <span>Restaurar Horario Normal</span>
+      </button>
+
+      <!-- Registrar día compensatorio (solo para feriados trabajados) -->
+      <button 
+        *ngIf="selectedDateInfo?.hasSchedule && isHolidayDate(selectedDateInfo.dateStr)"
+        (click)="registrarDiaCompensatorio()"
+        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-amber-50 hover:text-amber-700 flex items-center space-x-3 transition-colors border-t border-gray-100">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span>Registrar Día Compensatorio</span>
+        <span class="ml-auto text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full">Feriado</span>
+      </button>
+
+      <!-- Mensaje para fechas pasadas -->
+      <div 
+        *ngIf="selectedDateInfo?.isPastDate"
+        class="px-4 py-2 text-sm text-gray-500 italic border-t border-gray-100">
+        <div class="flex items-center space-x-2">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+          </svg>
+          <span>No se puede editar una fecha pasada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

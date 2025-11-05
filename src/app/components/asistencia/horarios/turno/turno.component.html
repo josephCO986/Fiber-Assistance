@@ -1,0 +1,203 @@
+<div class="px-6 pb-6 bg-fiori-background min-h-screen">
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Columna izquierda -->
+    <div class="lg:col-span-2">
+      <!-- Header compacto -->
+      <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border p-3 mb-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <div class="w-8 h-8 bg-fiori-primary/10 rounded-lg flex items-center justify-center">
+              <lucide-icon name="rotate-cw" class="w-4 h-4 text-fiori-primary"></lucide-icon>
+            </div>
+            <div>
+              <div class="text-lg font-semibold text-fiori-text">Gestión de Turnos</div>
+              <div class="text-xs text-fiori-subtext">
+                {{ filtroTexto ? dataHorariosFiltrados.length + ' de ' + totalRecords : totalRecords }} turnos 
+                ({{ getTurnosAutomaticos() }} automáticos, {{ getTurnosManuales() }} manuales)
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Botón de acción compacto -->
+        <div class="mt-3 pt-3 border-t border-fiori-border flex items-center">
+          <button 
+            (click)="openNuevoTurnoModal()" 
+            class="inline-flex items-center px-3 py-1.5 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+            <lucide-icon name="plus" class="w-4 h-4 mr-1.5"></lucide-icon>
+            Nuevo Turno
+          </button>
+          <div class="flex-grow"></div>
+          <div class="flex items-center space-x-2">
+            <button (click)="exportToExcel()" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-fiori-success/10 text-fiori-success hover:bg-fiori-success/20 transition-colors" aria-label="Exportar a Excel" title="Exportar a Excel">
+              <lucide-icon name="file-spreadsheet" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button (click)="exportToPdf()" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-fiori-error/10 text-fiori-error hover:bg-fiori-error/20 transition-colors" aria-label="Exportar a PDF" title="Exportar a PDF">
+              <lucide-icon name="file-text" class="w-4 h-4"></lucide-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla mejorada -->
+      <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border overflow-hidden" *ngIf="!isLoading && !errorMessage">
+        <div class="px-4 py-3 border-b border-fiori-border bg-fiori-muted">
+          <div class="flex items-center justify-between">
+            <div class="text-lg font-semibold text-fiori-text">Lista de Turnos</div>
+            <div class="flex items-center space-x-3">
+              <!-- Gestor de Columnas -->
+              <app-column-manager
+                [config]="columnManagerConfig"
+                [columns]="tableColumns"
+                [dataSource]="dataHorariosFiltrados"
+                (columnChange)="onColumnManagerChange($event)"
+                (columnsApply)="onColumnsApply($event)"
+                (columnsReset)="onColumnsReset()"
+              ></app-column-manager>
+              
+              <div class="relative">
+                <input 
+                  type="text" 
+                  [(ngModel)]="filtroTexto"
+                  (keyup)="filtrarDatos()"
+                  placeholder="Buscar turnos..." 
+                  class="pl-8 pr-10 py-2 border border-fiori-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-fiori-primary focus:border-transparent bg-fiori-surface"
+                >
+                <div  class="absolute left-2 top-1/2 transform -translate-y-1/2">
+                  <lucide-icon name="search" class="w-4 h-4 text-fiori-subtext"></lucide-icon>
+                </div>
+                <button 
+                  *ngIf="filtroTexto" 
+                  (click)="limpiarFiltro()" 
+                  class="absolute right-2 top-1/2 transform -translate-y-1/2 text-fiori-subtext hover:text-fiori-error transition-colors">
+                  <lucide-icon name="x" class="w-4 h-4"></lucide-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ag-Grid Container -->
+        <div class="relative h-[50vh]">
+          <!-- Overlay de loading -->
+          <div
+            *ngIf="isLoading"
+            class="absolute inset-0 z-10 flex items-center justify-center bg-white/70"
+          >
+            <div class="text-center p-4">
+              <div
+                class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"
+              ></div>
+              <p class="text-sm text-gray-500">Cargando turnos...</p>
+            </div>
+          </div>
+
+          <!-- ag-Grid -->
+          <div class="ag-theme-quartz w-full h-full">
+            <ag-grid-angular
+              #agGrid
+              [columnDefs]="columnDefs"
+              [rowData]="dataHorariosFiltrados"
+              class="w-full h-full"
+              [gridOptions]="gridOptions"
+              (gridReady)="onGridReady($event)"
+            ></ag-grid-angular>
+          </div>
+
+          <!-- Estado vacío -->
+          <div
+            *ngIf="!isLoading && !errorMessage && (!dataHorarios || dataHorarios.length === 0)"
+            class="absolute inset-0 flex items-center justify-center bg-fiori-surface"
+          >
+            <div class="text-center p-8">
+              <div class="w-16 h-16 bg-fiori-background rounded-xl flex items-center justify-center mx-auto mb-4">
+                <lucide-icon name="rotate-cw" class="w-8 h-8 text-fiori-subtext"></lucide-icon>
+              </div>
+              <div class="text-lg font-semibold text-fiori-text mb-2">
+                No hay turnos registrados
+              </div>
+              <p class="text-fiori-subtext mb-4 max-w-sm">
+                Comienza creando tu primer turno de trabajo para organizar los horarios de tu equipo
+              </p>
+              <button 
+                (click)="openNuevoTurnoModal()" 
+                class="inline-flex items-center px-4 py-2 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+                <lucide-icon name="plus" class="w-4 h-4 mr-2"></lucide-icon>
+                Crear primer turno
+              </button>
+            </div>
+          </div>
+
+          <!-- Estado sin resultados de filtro -->
+          <div 
+            *ngIf="!isLoading && !errorMessage && dataHorarios && dataHorarios.length > 0 && (!dataHorariosFiltrados || dataHorariosFiltrados.length === 0)"
+            class="absolute inset-0 flex items-center justify-center bg-fiori-surface"
+          >
+            <div class="text-center p-8">
+              <div class="w-16 h-16 bg-fiori-background rounded-xl flex items-center justify-center mx-auto mb-4">
+                <lucide-icon name="search-x" class="w-8 h-8 text-fiori-subtext"></lucide-icon>
+              </div>
+              <div class="text-lg font-semibold text-fiori-text mb-2">
+                No se encontraron turnos
+              </div>
+              <p class="text-fiori-subtext mb-4 max-w-sm">
+                Intenta con otros términos de búsqueda
+              </p>
+              <button 
+                (click)="limpiarFiltro()" 
+                class="inline-flex items-center px-4 py-2 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+                <lucide-icon name="x" class="w-4 h-4 mr-2"></lucide-icon>
+                Limpiar filtros
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <app-fiori-paginator
+          [totalRecords]="dataHorariosFiltrados.length"
+          [pageSize]="pageSize"
+          [pageNumber]="pageNumber"
+          [pageSizeOptions]="[5, 10, 25, 50]"
+          [showAllOption]="true"
+          [loading]="false"
+          (pageChange)="onPageChangeCustom($event)">
+        </app-fiori-paginator>
+      </div>
+
+      <!-- Error State - Solo cuando hay error -->
+      <div *ngIf="errorMessage && !isLoading" class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border p-12 text-center">
+        <div class="w-16 h-16 bg-fiori-error/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+          <lucide-icon name="alert-triangle" class="w-8 h-8 text-fiori-error"></lucide-icon>
+        </div>
+        <div class="text-lg font-semibold text-fiori-text mb-2">Error al cargar los datos</div>
+        <p class="text-fiori-subtext mb-6 max-w-sm mx-auto">{{ errorMessage }}</p>
+        <div class="flex justify-center gap-3">
+          <button 
+            (click)="retryLoadData()" 
+            class="inline-flex items-center px-4 py-2 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+            <lucide-icon name="refresh-cw" class="w-4 h-4 mr-2"></lucide-icon>
+            Reintentar
+          </button>
+          <button 
+            (click)="openNuevoTurnoModal()" 
+            class="inline-flex items-center px-4 py-2 bg-fiori-muted text-fiori-text text-sm font-medium rounded-lg hover:bg-fiori-border transition-colors">
+            <lucide-icon name="plus" class="w-4 h-4 mr-2"></lucide-icon>
+            Crear turno
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Columna derecha -->
+    <div>
+      <div class="card-fiori">
+        <div class="mb-4">
+          <span class="text-title mb-2">Detalles del Turno</span>
+          <div class="h-px bg-fiori-border"></div>
+        </div>
+        <app-thorassemanal [datos]="datosSeleccionado"></app-thorassemanal>
+      </div>
+    </div>
+  </div>
+</div>

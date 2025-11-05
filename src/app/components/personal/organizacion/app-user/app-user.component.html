@@ -1,0 +1,81 @@
+<div class="w-full mx-auto p-6 bg-fiori-background min-h-screen">
+  
+  <!-- Header compacto -->
+  <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border p-3 mb-3">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <div class="w-8 h-8 bg-fiori-primary/10 rounded-lg flex items-center justify-center">
+          <lucide-icon name="users" class="w-4 h-4 text-fiori-primary"></lucide-icon>
+        </div>
+        <div>
+          <div class="text-lg font-semibold text-fiori-text">Definición de Usuarios</div>
+          <div class="text-xs text-fiori-subtext">{{ users.length }} usuarios registrados</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Botón de acción compacto -->
+    <div class="mt-3 pt-3 border-t border-fiori-border flex items-center">
+      <button 
+        type="button"
+        (click)="openNewUserModal()"
+        class="inline-flex items-center px-3 py-1.5 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+        <lucide-icon name="user-plus" class="w-4 h-4 mr-1.5"></lucide-icon>
+        Nuevo Usuario
+      </button>
+      <div class="flex-grow"></div>
+      <div class="flex items-center space-x-2">
+        <button (click)="exportToExcel()" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-fiori-success/10 text-fiori-success hover:bg-fiori-success/20 transition-colors" aria-label="Exportar a Excel" title="Exportar a Excel">
+          <lucide-icon name="file-spreadsheet" class="w-4 h-4"></lucide-icon>
+        </button>
+        <button (click)="exportToPdf()" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-fiori-error/10 text-fiori-error hover:bg-fiori-error/20 transition-colors" aria-label="Exportar a PDF" title="Exportar a PDF">
+          <lucide-icon name="file-text" class="w-4 h-4"></lucide-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla de usuarios compacta -->
+  <div class="w-full">
+      <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border overflow-hidden">
+        <!-- Header de la tabla compacto -->
+        <div class="px-4 py-3 border-b border-fiori-border bg-fiori-muted">
+          <div class="flex items-center justify-between">
+            <div class="text-lg font-semibold text-fiori-text">Lista de Usuarios</div>
+            <div class="flex items-center space-x-2">
+              <!-- Search Input compacto -->
+              <div class="relative">
+                <input 
+                  type="text" 
+                  [(ngModel)]="searchTerm"
+                  (input)="onSearchChange()"
+                  placeholder="Buscar usuarios..." 
+                  class="w-full pl-8 pr-3 py-2 border border-fiori-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-fiori-primary focus:border-transparent bg-fiori-surface">
+                <div class="absolute left-2 top-1/2 transform -translate-y-1/2">
+                  <lucide-icon name="search" class="w-3 h-3 text-fiori-subtext"></lucide-icon>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2 text-sm text-fiori-subtext">
+                <span>{{ filteredUsers.length }} de {{ users.length }} usuarios</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AG-Grid Container -->
+        <div class="ag-theme-quartz" style="height: 600px; width: 100%;">
+          <ag-grid-angular
+            #agGrid
+            [rowData]="users"
+            [columnDefs]="columnDefs"
+            [gridOptions]="gridOptions"
+
+            style="height: 500px; width: 100%;">
+          </ag-grid-angular>
+        </div>
+      </div>
+    </div>
+</div>
+
+<!-- Toast Container para notificaciones -->
+<div id="toast-container" class="fixed top-5 right-5 z-50"></div>

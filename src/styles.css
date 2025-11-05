@@ -1,0 +1,16 @@
+/* stylelint-disable at-rule-no-unknown */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@tailwind flowbite;
+@plugin  "flowbite/plugin";
+
+/* AG-Grid Themes */
+/* Estilos estructurales básicos, siempre necesarios */
+@import "@ag-grid-community/styles/ag-grid.css";
+
+/* El tema que quieras usar, por ejemplo, Quartz */
+@import "@ag-grid-community/styles/ag-theme-quartz.css";
+
+/* Flatpickr Theme */
+@import "flatpickr/dist/flatpickr.css";

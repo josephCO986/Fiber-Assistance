@@ -1,0 +1,169 @@
+<div class="w-full mx-auto p-6 bg-fiori-background min-h-screen">
+  
+  <!-- Header compacto -->
+  <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border p-3 mb-3">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <div class="w-8 h-8 bg-fiori-primary/10 rounded-lg flex items-center justify-center">
+          <lucide-icon name="clock" class="w-4 h-4 text-fiori-primary"></lucide-icon>
+        </div>
+        <div>
+          <div class="text-lg font-semibold text-fiori-text">Gestión de Horarios</div>
+          <div class="text-xs text-fiori-subtext">
+            {{ filtroTexto ? dataHorariosFiltrados.length + ' de ' + totalRecords : totalRecords }} horarios configurados
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Botones de acción compactos -->
+    <div class="mt-3 pt-3 border-t border-fiori-border flex items-center">
+      <div class="flex items-center gap-2">
+        <button 
+          (click)="abrirModalNuevoHorario(0)" 
+          class="inline-flex items-center px-3 py-1.5 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+          <lucide-icon name="plus" class="w-4 h-4 mr-1"></lucide-icon>
+          Nuevo Horario
+        </button>
+      </div>
+      <div class="flex-grow"></div>
+      <div class="flex items-center space-x-2">
+        <button (click)="exportToExcel()" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-fiori-success/10 text-fiori-success hover:bg-fiori-success/20 transition-colors" aria-label="Exportar a Excel" title="Exportar a Excel">
+          <lucide-icon name="file-spreadsheet" class="w-4 h-4"></lucide-icon>
+        </button>
+        <button (click)="exportToPdf()" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-fiori-error/10 text-fiori-error hover:bg-fiori-error/20 transition-colors" aria-label="Exportar a PDF" title="Exportar a PDF">
+          <lucide-icon name="file-text" class="w-4 h-4"></lucide-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla mejorada -->
+  <div class="bg-fiori-surface rounded-lg shadow-fioriSm border border-fiori-border overflow-hidden">
+    <div class="px-4 py-3 border-b border-fiori-border bg-fiori-muted">
+      <div class="flex items-center justify-between">
+        <div class="text-lg font-semibold text-fiori-text">Lista de Horarios</div>
+        <div class="flex items-center space-x-3">
+          <!-- Gestor de Columnas -->
+          <app-column-manager
+            [config]="columnManagerConfig"
+            [columns]="tableColumns"
+            [dataSource]="dataHorariosFiltrados"
+            (columnChange)="onColumnManagerChange($event)"
+            (columnsApply)="onColumnsApply($event)"
+            (columnsReset)="onColumnsReset()"
+          ></app-column-manager>
+          
+          <div class="relative">
+            <input 
+              type="text" 
+              [(ngModel)]="filtroTexto"
+              (keyup)="filtrarDatos()"
+              placeholder="Buscar horarios..." 
+              class="pl-8 pr-10 py-2 border border-fiori-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-fiori-primary focus:border-transparent bg-fiori-surface"
+            >
+            <div class="absolute left-2 top-1/2 transform -translate-y-1/2">
+              <lucide-icon name="search" class="w-4 h-4 text-fiori-subtext"></lucide-icon>
+            </div>
+            <button 
+              *ngIf="filtroTexto" 
+              (click)="limpiarFiltro()" 
+              class="absolute right-2 top-1/2 transform -translate-y-1/2 text-fiori-subtext hover:text-fiori-error transition-colors">
+              <lucide-icon name="x" class="w-4 h-4"></lucide-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ag-Grid Container -->
+    <div class="relative h-[70vh]">
+      <!-- Overlay de loading -->
+      <div
+        *ngIf="loading"
+        class="absolute inset-0 z-10 flex items-center justify-center bg-white/70"
+      >
+        <div class="text-center p-4">
+          <div
+            class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"
+          ></div>
+          <p class="text-sm text-gray-500">Cargando horarios...</p>
+        </div>
+      </div>
+      <!-- ag-Grid -->
+      <div class="ag-theme-quartz w-full h-full">
+        <ag-grid-angular
+          #agGrid
+          [columnDefs]="columnDefs"
+          [rowData]="dataHorariosFiltrados"
+          class="w-full h-full"
+          [gridOptions]="gridOptions"
+          (gridReady)="onGridReady($event)"
+        ></ag-grid-angular>
+      </div>
+
+      <!-- Estado vacío -->
+      <div
+        *ngIf="!loading && (!dataHorariosFiltrados || dataHorariosFiltrados.length === 0) && (!dataHorarios || dataHorarios.length === 0)"
+        class="absolute inset-0 flex items-center justify-center bg-fiori-surface"
+      >
+        <div class="text-center p-8">
+          <div class="w-16 h-16 bg-fiori-background rounded-xl flex items-center justify-center mx-auto mb-4">
+            <lucide-icon name="clock" class="w-8 h-8 text-fiori-subtext"></lucide-icon>
+          </div>
+          <div class="text-lg font-semibold text-fiori-text mb-2">
+            No hay horarios registrados
+          </div>
+          <p class="text-fiori-subtext mb-4 max-w-sm">
+            Comienza creando tu primer horario de trabajo
+          </p>
+          <button 
+            (click)="abrirModalNuevoHorario(0)" 
+            class="inline-flex items-center px-4 py-2 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+            <lucide-icon name="plus" class="w-4 h-4 mr-2"></lucide-icon>
+            Crear primer horario
+          </button>
+        </div>
+      </div>
+
+      <!-- Estado sin resultados de filtro -->
+      <div 
+        *ngIf="!loading && dataHorarios && dataHorarios.length > 0 && (!dataHorariosFiltrados || dataHorariosFiltrados.length === 0)"
+        class="absolute inset-0 flex items-center justify-center bg-fiori-surface"
+      >
+        <div class="text-center p-8">
+          <div class="w-16 h-16 bg-fiori-background rounded-xl flex items-center justify-center mx-auto mb-4">
+            <lucide-icon name="search-x" class="w-8 h-8 text-fiori-subtext"></lucide-icon>
+          </div>
+          <div class="text-lg font-semibold text-fiori-text mb-2">
+            No se encontraron horarios
+          </div>
+          <p class="text-fiori-subtext mb-4 max-w-sm">
+            Intenta con otros términos de búsqueda
+          </p>
+          <button 
+            (click)="limpiarFiltro()" 
+            class="inline-flex items-center px-4 py-2 bg-fiori-primary text-white text-sm font-medium rounded-lg hover:bg-fiori-secondary transition-colors">
+            <lucide-icon name="x" class="w-4 h-4 mr-2"></lucide-icon>
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+     <app-fiori-paginator
+      [totalRecords]="dataHorariosFiltrados.length"
+      [pageSize]="pageSize"
+      [pageNumber]="pageNumber"
+      [pageSizeOptions]="[5, 10, 25, 50]"
+      [showAllOption]="true"
+      [loading]="false"
+      (pageChange)="onPageChangeCustom($event)">
+    </app-fiori-paginator>
+
+
+
+  </div>
+
+</div>

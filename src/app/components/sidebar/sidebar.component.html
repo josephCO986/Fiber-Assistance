@@ -1,0 +1,273 @@
+<!-- Sidebar dinámico - modo expandido/dock -->
+<aside
+  [ngClass]="{
+    'w-24': isCollapsed,
+    'w-64': !isCollapsed,
+    'pl-3': isCollapsed,
+    'pl-2': !isCollapsed
+  }"
+  class="fiori-sidebar bg-fiori-surface border-r border-fiori-border transition-all duration-300 flex flex-col h-full relative shadow-lg"
+>
+  <!-- Header del sidebar expandido -->
+  <div
+    class="px-4 py-3 border-b border-fiori-border bg-gradient-to-r from-fiori-surface to-fiori-hover"
+    *ngIf="!isCollapsed"
+  >
+    <div class="flex items-center gap-3">
+      <div
+        class="w-8 h-8 bg-fiori-primary rounded-fiori flex items-center justify-center"
+      >
+        <lucide-icon
+          name="timer"
+          class="text-white"
+          size="16"
+          [strokeWidth]="1"
+        ></lucide-icon>
+      </div>
+      <div>
+        <span class="text-lg font-semibold text-fiori-text">Navegación</span>
+        <p class="text-xs text-fiori-subtext">Sistema de Asistencia</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logo pequeño para modo dock -->
+  <div class="flex justify-center py-4" *ngIf="isCollapsed">
+    <div
+      class="w-10 h-10 bg-fiori-primary rounded-fiori flex items-center justify-center"
+    >
+      <lucide-icon name="timer" class="text-white" size="24"></lucide-icon>
+    </div>
+  </div>
+
+  <!-- Toggle Button -->
+  <div class="absolute -right-3 top-5 z-10">
+    <button
+      (click)="toggleCollapse()"
+      class="w-6 h-6 bg-fiori-surface border border-fiori-border rounded-full flex items-center justify-center hover:bg-fiori-hover transition-colors shadow-lg"
+    >
+      <lucide-icon
+        name="chevron-left"
+        class="text-fiori-subtext transition-transform"
+        [class.rotate-180]="isCollapsed"
+        size="12"
+      ></lucide-icon>
+    </button>
+  </div>
+
+  <!-- Contenido del menú dinámico -->
+  <div
+    class="flex-1 py-2 "
+    [ngClass]="{ 'px-2': isCollapsed, 'px-4': !isCollapsed ,'overflow-y-auto':!isCollapsed}"
+  >
+    <!-- SECCIONES DINÁMICAS DEL MENÚ -->
+    <div 
+      class="mb-6" 
+      *ngFor="let section of menuSections; trackBy: trackBySection"
+    >
+      <ng-container *ngIf="shouldShowSection(section.key)">
+      <!-- Título de sección (solo expandido) -->
+      <div class="px-4 py-2 mb-2" *ngIf="!isCollapsed">
+        <span
+          class="text-sm font-bold uppercase tracking-wider text-fiori-subtext"
+        >{{ section.label }}</span>
+      </div>
+
+      <!-- Separador para modo dock -->
+      <div
+        *ngIf="isCollapsed"
+        class="w-8 h-px bg-fiori-border mx-auto my-3"
+      ></div>
+
+      <!-- Items del menú -->
+      <nav class="space-y-2">
+        <div 
+          class="relative" 
+          *ngFor="let item of getFilteredMenuItems(section.key); trackBy: trackByMenuItem"
+        >
+          <button
+            type="button"
+            class="w-full flex items-center text-left hover:bg-fiori-hover transition-colors group"
+            [ngClass]="{
+              'justify-between px-4 py-2.5 rounded-fiori': !isCollapsed,
+              'justify-center w-12 h-12 mx-auto rounded-lg bg-fiori-surface shadow-sm border border-fiori-border':
+                isCollapsed
+            }"
+            [attr.data-popover-target]="
+              isCollapsed ? item.key + '-popover' : null
+            "
+            [attr.data-popover-placement]="isCollapsed ? 'right' : null"
+            [attr.data-popover-trigger]="isCollapsed ? 'hover' : null"
+            (click)="toggleMenu(1, item.key)"
+            [class.bg-fiori-active]="isMenuActive(item.key)"
+          >
+            <div
+              class="flex items-center"
+              [ngClass]="{ 'gap-3': !isCollapsed }"
+            >
+              <div class="w-6 h-6 flex items-center justify-center">
+                <lucide-icon
+                  [name]="item.icon"
+                  class="text-fiori-primary"
+                  [strokeWidth]="1.5"
+                  [attr.size]="isCollapsed ? '20' : '16'"
+                ></lucide-icon>
+              </div>
+              <span
+                class="text-sm font-medium text-fiori-text"
+                *ngIf="!isCollapsed"
+              >{{ item.label }}</span>
+            </div>
+
+            <lucide-icon
+              name="chevron-right"
+              class="text-fiori-subtext transition-transform"
+              [class.rotate-90]="isOpen(1, item.key)"
+              *ngIf="!isCollapsed"
+              size="12"
+            ></lucide-icon>
+          </button>
+
+          <!-- Popover para modo dock -->
+          <div
+            *ngIf="isCollapsed"
+            [id]="item.key + '-popover'"
+            role="tooltip"
+            class="absolute z-50 invisible inline-block w-64 text-sm text-gray-500 transition-opacity duration-300 bg-white border border-gray-200 rounded-lg shadow-xl opacity-0"
+            style="left: calc(100% + 8px); top: 0"
+          >
+            <div class="px-3 py-2">
+              <div
+                class="font-semibold text-gray-900 mb-2 text-xs uppercase tracking-wider"
+              >
+                <span class="text-fiori-text">{{ item.label }}</span>
+              </div>
+              <ul class="space-y-1">
+                <li *ngFor="let sub of getFilteredSubMenuItems(item)">
+                  <a
+                    [routerLink]="sub.link || '#'"
+                    [class.text-gray-400]="!sub.link"
+                    [class.cursor-default]="!sub.link"
+                    class="block px-2 py-1 font-semibold text-sm text-gray-700 hover:bg-gray-100 rounded"
+                  >
+                    {{ sub.label }}
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div data-popper-arrow></div>
+          </div>
+
+          <!-- Submenu expandido -->
+          <div
+            class="overflow-hidden transition-all duration-200"
+            [class.max-h-0]="!isOpen(1, item.key)"
+            [class.max-h-96]="isOpen(1, item.key)"
+            *ngIf="!isCollapsed"
+          >
+            <div class="pl-8 py-1 space-y-0.5">
+              <a
+                *ngFor="let sub of getFilteredSubMenuItems(item)"
+                class="submenu-item block px-3 py-2 text-sm text-fiori-text hover:bg-fiori-hover rounded-fiori transition-colors"
+                [class.bg-fiori-active]="sub.link && isRouteActive(sub.link)"
+                [routerLink]="sub.link || '#'"
+                [class.text-fiori-subtext]="!sub.link"
+                [class.cursor-default]="!sub.link"
+                routerLinkActive="bg-fiori-active"
+              >
+                {{ sub.label }}
+              </a>
+            </div>
+          </div>
+        </div>
+      </nav>
+      </ng-container>
+    </div>
+
+    <!-- Mensaje cuando no hay permisos -->
+    <div 
+      *ngIf="totalUserPermissions === 0"
+      class="px-4 py-6 text-center"
+      [ngClass]="{ 'px-2': isCollapsed }"
+    >
+      <div class="bg-orange-50 border border-orange-200 rounded-xl p-6">
+        <lucide-icon 
+          name="shield-x" 
+          class="text-orange-500 mx-auto mb-3" 
+          size="32">
+        </lucide-icon>
+        <p class="text-sm text-orange-700 font-medium" *ngIf="!isCollapsed">
+          Sin permisos asignados
+        </p>
+        <p class="text-xs text-orange-600 mt-1" *ngIf="!isCollapsed">
+          Contacta a tu administrador
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer: Configuración -->
+  <div class="border-t border-fiori-border mt-auto">
+    <!-- Separador para modo dock -->
+    <div
+      *ngIf="isCollapsed"
+      class="w-8 h-px bg-fiori-border mx-auto my-3"
+    ></div>
+
+    <div class="relative">
+      <button
+        type="button"
+        class="w-full flex items-center text-left hover:bg-fiori-hover transition-colors group"
+        [ngClass]="{
+          'px-4 py-3': !isCollapsed,
+          'justify-center w-12 h-12 mx-auto rounded-lg bg-fiori-surface shadow-sm border border-fiori-border':
+            isCollapsed
+        }"
+        [attr.data-popover-target]="
+          isCollapsed ? 'configuracion-popover' : null
+        "
+        [attr.data-popover-placement]="isCollapsed ? 'right' : null"
+        [attr.data-popover-trigger]="isCollapsed ? 'hover' : null"
+      >
+        <div class="flex items-center" [ngClass]="{ 'gap-3': !isCollapsed }">
+          <div class="w-6 h-6 flex items-center justify-center">
+            <lucide-icon
+              name="settings"
+              class="text-fiori-primary"
+              [attr.size]="isCollapsed ? '20' : '16'"
+            ></lucide-icon>
+          </div>
+          <span class="text-sm font-medium text-fiori-text" *ngIf="!isCollapsed"
+            >Configuración/Soporte</span
+          >
+        </div>
+      </button>
+
+      <!-- Popover para modo dock -->
+      <div
+        *ngIf="isCollapsed"
+        id="configuracion-popover"
+        role="tooltip"
+        class="absolute z-50 invisible inline-block w-48 text-sm text-gray-500 transition-opacity duration-300 bg-white border border-gray-200 rounded-lg shadow-xl opacity-0"
+        style="left: calc(100% + 8px); bottom: 0"
+      >
+        <div class="px-3 py-2">
+          <div
+            class="font-semibold text-gray-900 text-xs uppercase tracking-wider"
+          >
+            Configuración/Soporte
+          </div>
+        </div>
+        <div data-popper-arrow></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Version info (solo cuando no está colapsado) -->
+  <div class="border-t border-fiori-border p-3" *ngIf="!isCollapsed">
+    <div class="flex items-center gap-2 text-xs text-fiori-subtext">
+      <lucide-icon name="info" size="12"></lucide-icon>
+      <span>Sistema v2.1.0</span>
+    </div>
+  </div>
+</aside>
